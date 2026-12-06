@@ -2619,3 +2619,31 @@ required_tests:
         - closure.only_question_disposition_owner_records_question_outcomes
       failure_modes:
         - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical
+    title: A full-depth refresh at a new HEAD leaves unchanged machine-adopted intents byte-identical and their receipts valid
+    protects:
+      invariants:
+        - awareness.closure_is_revision_scope_and_task_bound
+      failure_modes:
+        - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh
+    title: Standalone infer-claims with docs binds after a full-depth refresh of a checkout holding machine-adopted intents
+    protects:
+      invariants:
+        - awareness.closure_is_revision_scope_and_task_bound
+      failure_modes:
+        - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshRestampsAChangedMachineAdoptedIntent
+    title: A full-depth refresh still re-stamps a machine-adopted intent whose content changed
+    protects:
+      invariants:
+        - awareness.closure_is_revision_scope_and_task_bound
+      failure_modes:
+        - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFinalizeMachineAdoptedIntentKeepsStampOnlyForUnchangedContent
+    title: Intent receipt finalization keeps the stamp for unchanged content and re-stamps edited content
+    protects:
+      invariants:
+        - awareness.closure_is_revision_scope_and_task_bound
+      failure_modes:
+        - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
