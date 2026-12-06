@@ -3458,7 +3458,7 @@ test_symbols:
     symbol: TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit
     package: main
     language: go
-    doc: "TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit is the seam\ntest for the refresh pipeline as a whole. #403, #408 and #415 had one shape:\none step broke the next step's precondition. A refresh dirtied or added\nfiles under the human corpus, so a later standalone infer-claims, which\ncites those files as doc facts, refused to bind a revision. Each fix had\nper-step tests; this test runs the sequence a user runs, so the next bug of\nthat shape fails here even if it lives in a step no per-step test covers.\n\nA committed checkout holding a machine-adopted intent is refreshed at the\ndeepest depth that needs no credential, committed, given an unrelated\ncommit, and refreshed again with the same command. The second refresh must:\n\n\t(a) change or add nothing outside the derived roots\n\t    (docs/awareness/generated/**, .sensei/**);\n\t(b) leave a tree that standalone infer-claims with docs binds to a\n\t    resolved revision;\n\t(c) adopt no intent mined from Sensei's scaffolded CLAUDE.md/AGENTS.md."
+    doc: "TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit is the seam\ntest for the refresh pipeline as a whole. #403, #408 and #415 had one shape:\none step broke the next step's precondition. A refresh dirtied or added\nfiles under the human corpus, so a later standalone infer-claims, which\ncites those files as doc facts, refused to bind a revision. Each fix had\nper-step tests; this test runs the sequence a user runs, so the next bug of\nthat shape fails here even if it lives in a step no per-step test covers.\n\nA committed checkout holding a machine-adopted intent is refreshed at the\ndeepest depth that needs no credential, committed, given an unrelated\ncommit, and refreshed again with the same command. The second refresh must:\n\n\t(a) change or add nothing outside the derived roots\n\t    (docs/awareness/generated/**, docs/awareness/candidates/**, .sensei/**);\n\t(b) leave a tree that standalone infer-claims with docs binds to a\n\t    resolved revision;\n\t(c) adopt no intent mined from Sensei's scaffolded CLAUDE.md/AGENTS.md."
   - id: cmd/awg/cmd_import_test.go:TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
     file: cmd/awg/cmd_import_test.go
     symbol: TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
@@ -8247,6 +8247,16 @@ test_symbols:
     package: main
     language: go
     doc: "TestWriteBackLoop_EndToEnd demonstrates the full write-back loop (WB-3) on a\ncontrolled corpus, using the REAL drafter (draftCandidateDoc, WB-2) and the\nREAL importer (extractor.ImportAwarenessDir):\n\n\tscar/incident -> draft-candidate -> [review queue, QUARANTINED]\n\t             -> approve+promote  -> [canonical YAML, IN THE GRAPH] -> validate\n\nThe load-bearing property: a drafted candidate must NOT enter the graph until\nit is promoted. The loop closes only when promotion moves it into canonical\nYAML. This is the demonstrable proof that the incident->candidate->promote\npath is real and fail-safe (no candidate auto-enforces)."
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    file: cmd/awg/worktree_endpoint_config_test.go
+    symbol: TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    package: main
+    language: go
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestANormalCheckoutWithoutConfigStillFallsBackToTheDefault
+    file: cmd/awg/worktree_endpoint_config_test.go
+    symbol: TestANormalCheckoutWithoutConfigStillFallsBackToTheDefault
+    package: main
+    language: go
   - id: cmd/awg/worktree_result_test.go:TestObserveChangeLeavesRealIndexUntouched
     file: cmd/awg/worktree_result_test.go
     symbol: TestObserveChangeLeavesRealIndexUntouched

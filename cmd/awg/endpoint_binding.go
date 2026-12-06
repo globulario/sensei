@@ -35,6 +35,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -58,8 +59,61 @@ type endpointConfig struct {
 
 // endpointConfigPath returns the resolved .sensei/config.yaml (or legacy
 // .awg/config.yaml) path for root.
+//
+// The state directory is gitignored, so a linked git worktree (`git worktree
+// add`, agent worktrees) has none of its own. Its endpoint configuration then
+// fell through to the built-in default and dialled a port no server listens on
+// while the same repository's configured server was healthy. When root has no
+// config of its own and is inside a linked worktree, the config at the same
+// relative path in that repository's MAIN working tree is used. Only the
+// worktree's own common git dir is consulted, so this never reaches another
+// repository; a normal checkout resolves exactly as before; nothing is written.
 func endpointConfigPath(root string) string {
-	return statedir.Path(root, "config.yaml")
+	own := statedir.Path(root, "config.yaml")
+	if _, err := os.Stat(own); err == nil {
+		return own
+	}
+	if main := mainWorktreeEquivalent(root); main != "" {
+		if p := statedir.Path(main, "config.yaml"); fileExists(p) {
+			return p
+		}
+	}
+	return own
+}
+
+// mainWorktreeEquivalent returns the directory in the main working tree that
+// corresponds to dir when dir is inside a LINKED worktree of a non-bare
+// repository, or "" otherwise (not a git checkout, the main checkout itself,
+// a bare repository, git unavailable).
+func mainWorktreeEquivalent(dir string) string {
+	if strings.TrimSpace(dir) == "" {
+		return ""
+	}
+	out, err := exec.Command("git", "-C", dir, "rev-parse", "--path-format=absolute",
+		"--git-dir", "--git-common-dir", "--show-toplevel").Output()
+	if err != nil {
+		return ""
+	}
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	if len(lines) != 3 {
+		return ""
+	}
+	gitDir, commonDir, top := filepath.Clean(lines[0]), filepath.Clean(lines[1]), filepath.Clean(lines[2])
+	if gitDir == commonDir || filepath.Base(commonDir) != ".git" {
+		return ""
+	}
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return ""
+	}
+	if resolved, rerr := filepath.EvalSymlinks(absDir); rerr == nil {
+		absDir = resolved
+	}
+	rel, err := filepath.Rel(top, absDir)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(commonDir), rel)
 }
 
 // loadEndpointConfig reads root's endpoint configuration. A missing config

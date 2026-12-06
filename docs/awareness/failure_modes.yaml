@@ -2531,3 +2531,13 @@ failure_modes:
     evidence:
       - a second import --refresh --depth full adopted 9 intents such as intent_a_repair_that_must_never_be_applied_again_*.yaml; standalone infer-claims then refused on the uncommitted normative intent files
     contract: 'A foreign repository is never mined for Sensei''s own scaffolded charter: the whole ## Sensei section appended to CLAUDE.md/AGENTS.md is excluded up to the next real H1/H2 heading, and lines inside fenced code blocks are never headings.'
+  - id: failure.a_linked_worktree_resolved_the_built_in_endpoint_because_its
+    title: A linked worktree resolved the built-in endpoint because its gitignored state dir is per-checkout
+    protects:
+      files:
+        - cmd/awg/endpoint_binding.go
+    required_tests:
+      - cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    evidence:
+      - 'Observed 2026-12-06 in agent worktrees: sensei briefing --file from a linked worktree dialled 127.0.0.1:10120 and got connection refused while the same repository''s server was healthy on :10121, named only in the MAIN checkout''s .sensei/config.yaml. .sensei/ is gitignored, so a linked worktree has no config; loadEndpointConfig found nothing and resolution fell to netcfg''s default. The edit-brief/edit-guard hooks share the same resolver and degraded the same way.'
+    contract: 'Endpoint configuration for a linked worktree is the same repository''s configuration: when the checkout has no state-dir config of its own, endpointConfigPath reads the config at the same relative path in the main working tree located via the worktree''s own common dir; a normal checkout, a non-repository directory, or a worktree with its own config resolves exactly as before, and resolution writes nothing'
