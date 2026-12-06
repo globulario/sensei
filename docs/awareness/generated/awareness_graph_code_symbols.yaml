@@ -3453,6 +3453,12 @@ test_symbols:
     package: main
     language: go
     doc: "TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh is the\nend-to-end half of #408: the adopted intent holds a normative line and is\ncited as a doc fact, so it must still match HEAD for infer-claims to bind."
+  - id: cmd/awg/cmd_import_pipeline_idempotence_test.go:TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit
+    file: cmd/awg/cmd_import_pipeline_idempotence_test.go
+    symbol: TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit
+    package: main
+    language: go
+    doc: "TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit is the seam\ntest for the refresh pipeline as a whole. #403, #408 and #415 had one shape:\none step broke the next step's precondition. A refresh dirtied or added\nfiles under the human corpus, so a later standalone infer-claims, which\ncites those files as doc facts, refused to bind a revision. Each fix had\nper-step tests; this test runs the sequence a user runs, so the next bug of\nthat shape fails here even if it lives in a step no per-step test covers.\n\nA committed checkout holding a machine-adopted intent is refreshed at the\ndeepest depth that needs no credential, committed, given an unrelated\ncommit, and refreshed again with the same command. The second refresh must:\n\n\t(a) change or add nothing outside the derived roots\n\t    (docs/awareness/generated/**, .sensei/**);\n\t(b) leave a tree that standalone infer-claims with docs binds to a\n\t    resolved revision;\n\t(c) adopt no intent mined from Sensei's scaffolded CLAUDE.md/AGENTS.md."
   - id: cmd/awg/cmd_import_test.go:TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
     file: cmd/awg/cmd_import_test.go
     symbol: TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
