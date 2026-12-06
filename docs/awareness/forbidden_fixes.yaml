@@ -907,6 +907,15 @@ forbidden_fixes:
       - closure.only_question_disposition_owner_records_question_outcomes
     reason: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.
     contract: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.
+  - id: forbidden_fix.re_stamp_every_machine_adopted_intent_with_head_on_each_refr
+    title: Re-stamp every machine-adopted intent with HEAD on each refresh
+    summary: Overwriting valid_for_revision, valid_for_graph_digest and decision_timestamp of an intent whose content is unchanged claims an adoption decision at a revision where none was made and rewrites a committed human-corpus file on every refresh (failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the). Keep the stamp while valid_for_content_digest still matches; re-stamp only new, edited, or undigested intents. Excluding intent_*.yaml from the uncommitted-source check instead is also forbidden (forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt).
+    protects:
+      files:
+        - cmd/awg/cmd_import.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+    reason: Overwriting valid_for_revision, valid_for_graph_digest and decision_timestamp of an intent whose content is unchanged claims an adoption decision at a revision where none was made and rewrites a committed human-corpus file on every refresh (failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the). Keep the stamp while valid_for_content_digest still matches; re-stamp only new, edited, or undigested intents. Excluding intent_*.yaml from the uncommitted-source check instead is also forbidden (forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt).
   - id: forbidden_fix.detect_markdown_section_boundaries_with_a_per_line_heading_r
     title: Detect markdown section boundaries with a per-line heading regex
     summary: Matching ^#{1,2}\s+\S (or any regex) against each trimmed line without tracking fences treats '# comment' lines in bash/~~~ fences as headings and ends the Sensei section early; route all heading detection through the single fence-aware mdFence.heading helper in intent_sources.go.

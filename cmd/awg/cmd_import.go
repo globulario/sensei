@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"flag"
 	"fmt"
 	iofs "io/fs"
@@ -1207,6 +1208,41 @@ func stripMachineAdoptedIntentSubjects(raw []byte) ([]byte, error) {
 	return []byte(strings.Join(lines, "\n") + "\n"), nil
 }
 
+// intentContentDigestKey binds a finalized machine-adopted intent receipt to
+// the substantive content it was stamped over: every top-level key except the
+// stamp itself (intentStampKeys).
+const intentContentDigestKey = "valid_for_content_digest"
+
+var intentStampKeys = []string{"decision_timestamp", "valid_for_revision", "valid_for_graph_digest", intentContentDigestKey}
+
+// machineAdoptedIntentContentDigest hashes an intent document with its stamp
+// removed. Decoding first makes the digest independent of formatting and
+// comments; encoding/json orders map keys, so it is deterministic.
+func machineAdoptedIntentContentDigest(raw []byte) (string, error) {
+	var content map[string]any
+	if err := yaml.Unmarshal(raw, &content); err != nil {
+		return "", err
+	}
+	for _, key := range intentStampKeys {
+		delete(content, key)
+	}
+	canonical, err := json.Marshal(content)
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(canonical)
+	return hex.EncodeToString(sum[:]), nil
+}
+
+// finalizeMachineAdoptedIntentReceipts completes the receipt of every
+// machine-adopted intent with the snapshot it was decided against.
+//
+// A receipt that is already complete and whose content digest still matches
+// is left untouched (#408): its stamp records the revision and graph at which
+// this exact content was adopted, and nothing re-evaluates the intent on a
+// refresh, so re-stamping it with a newer HEAD would claim a decision that was
+// never made and dirty a committed file. A new, edited, or legacy (undigested)
+// intent is stamped with the current snapshot.
 func finalizeMachineAdoptedIntentReceipts(awarenessDir, revision, graphDigest, decisionTimestamp string) error {
 	paths, err := filepath.Glob(filepath.Join(awarenessDir, "intent_*.yaml"))
 	if err != nil {
@@ -1234,9 +1270,23 @@ func finalizeMachineAdoptedIntentReceipts(awarenessDir, revision, graphDigest, d
 			setTopLevelYAMLScalar(&document, "promotion_status", adoption.PromotionCandidate)
 			setTopLevelYAMLScalar(&document, "epistemic_status", "unknown")
 		} else {
+			contentDigest, digestErr := machineAdoptedIntentContentDigest(raw)
+			if digestErr != nil {
+				return fmt.Errorf("%s: %w", path, digestErr)
+			}
+			var stamped struct {
+				ContentDigest string `yaml:"valid_for_content_digest"`
+			}
+			if unmarshalErr := yaml.Unmarshal(raw, &stamped); unmarshalErr != nil {
+				return unmarshalErr
+			}
+			if stamped.ContentDigest == contentDigest && adoption.ValidateMachineAdoption(receipt) == nil {
+				continue
+			}
 			setTopLevelYAMLScalar(&document, "decision_timestamp", decisionTimestamp)
 			setTopLevelYAMLScalar(&document, "valid_for_revision", revision)
 			setTopLevelYAMLScalar(&document, "valid_for_graph_digest", graphDigest)
+			setTopLevelYAMLScalar(&document, intentContentDigestKey, contentDigest)
 		}
 		updated, marshalErr := yaml.Marshal(&document)
 		if marshalErr != nil {

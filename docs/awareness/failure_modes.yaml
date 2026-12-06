@@ -2501,6 +2501,20 @@ failure_modes:
       - before the fix taskcontrol.Project selected complete_task for a question whose only decision named an older statement digest
       - a second disposition-question for the same question was recorded as contested, never as a resolution
     contract: A governed question decision discharges a task question only when it names the dialogue's current answer id and statement digest; otherwise task control names a governed supersession of the question's latest receipt, which the same owner records under the same verified identity and grant.
+  - id: failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+    title: Refresh re-stamps unchanged machine-adopted intents with the new HEAD
+    severity: high
+    description: finalizeMachineAdoptedIntentReceipts in cmd/awg/cmd_import.go rewrote decision_timestamp, valid_for_revision and valid_for_graph_digest of every machine_adopted docs/awareness/intent_*.yaml on each sensei import --refresh, although nothing re-evaluates an existing intent (intent-mine --adopt never overwrites one). After a committed import and a later commit, the refresh dirtied committed intents in the human corpus path; their normative lines are cited as doc facts, so standalone infer-claims --graph-nt --include-docs refused with 'requires resolved repository revision or tree binding'. The stamp also claimed an adoption decision at a revision where none was made.
+    protects:
+      files:
+        - cmd/awg/cmd_import.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+    required_tests:
+      - cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical
+      - cmd/awg/cmd_import_intent_restamp_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh
+    evidence:
+      - 'globulario/sensei#408: after a full-depth refresh at a new HEAD every committed intent_*.yaml was modified in the stamp fields only, and infer-claims refused'
   - id: failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
     title: Intent mining treated hash lines inside code fences as headings and mined Sensei's scaffolded charter
     severity: high
