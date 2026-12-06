@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/globulario/sensei/golang/architecture"
+	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 	"github.com/globulario/sensei/golang/architecture/questiongen"
 )
 
@@ -195,6 +196,17 @@ Flags:
 		fmt.Fprintf(os.Stderr, "sensei adjudicate-answer: %v\n", err)
 		return 2
 	}
+	// #392: this command verifies no actor and checks no grant. A question that
+	// belongs to a task is adjudicated only by the identity-verified
+	// question-disposition owner, so the task's dialogue is never this
+	// command's input or output.
+	for _, path := range []string{opts.Dialogue, opts.Output, opts.ReportOutput} {
+		if taskDir := governingTaskDir(path); taskDir != "" {
+			fmt.Fprintf(os.Stderr, "sensei adjudicate-answer: refused: %s belongs to task %s, whose architect answers are adjudicated only through the identity-verified question-disposition owner (grant %s); run: sensei disposition-question --task-dir %s --question <id> --disposition answered --answer-id %s --reusability task_local|reusable_candidate --rationale <why>\n",
+				path, taskDir, qd.GrantQuestionDisposition, taskDir, opts.AnswerID)
+			return 3
+		}
+	}
 	dialogueBytes, reportBytes, report, err := buildAdjudicateAnswerOutput(opts)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sensei adjudicate-answer: %v\n", err)
@@ -227,6 +239,27 @@ Flags:
 		}
 	}
 	return 0
+}
+
+// governingTaskDir returns the task directory whose ledger governs path: the
+// nearest ancestor directory holding ledger/HEAD.yaml, or "" when path lies
+// outside every task.
+func governingTaskDir(path string) string {
+	if strings.TrimSpace(path) == "" {
+		return ""
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return ""
+	}
+	for dir := filepath.Dir(abs); ; dir = filepath.Dir(dir) {
+		if info, err := os.Stat(filepath.Join(dir, "ledger", "HEAD.yaml")); err == nil && !info.IsDir() {
+			return dir
+		}
+		if parent := filepath.Dir(dir); parent == dir {
+			return ""
+		}
+	}
 }
 
 func buildRecordAnswerOutput(opts recordAnswerOptions) ([]byte, []byte, questiongen.AnswerRecordingReport, error) {

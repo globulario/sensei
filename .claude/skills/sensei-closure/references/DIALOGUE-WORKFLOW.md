@@ -14,11 +14,17 @@ Record the architect's exact statement:
 sensei record-answer --dialogue <dialogue.yaml> --question <id> --statement <text> --classification <type> --author-role <role> --recorded-at <RFC3339> --output <dialogue.yaml>
 ```
 
-Then adjudicate separately:
+Then adjudicate separately. For a task's dialogue, adjudication goes only
+through the identity-verified question disposition owner, which requires
+`grant.sensei.question_disposition` and binds the exact recorded answer:
 
 ```bash
-sensei adjudicate-answer --dialogue <dialogue.yaml> --answer <id> --status <status> --output <dialogue.yaml>
+sensei disposition-question --repo <checkout> --question <id> --disposition answered --reusability <reusable_candidate|task_local> --answer-id <answer-id> --rationale <why>
 ```
+
+`sensei adjudicate-answer` is for offline dialogues only; it refuses a dialogue
+inside a task directory. Never infer adjudication from an architect's
+acceptance message.
 
 Do not paraphrase an answer into a stronger claim. Do not treat a recorded
 answer as proof of runtime behavior, file contents, or historical fact.

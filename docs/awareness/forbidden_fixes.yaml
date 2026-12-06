@@ -856,3 +856,11 @@ forbidden_fixes:
     related_invariants:
       - awareness.governed_direction_records_must_be_claim_consumable
     reason: 'Accepting absolute authoredIn in the governed-direction bridge would make directional claims cite non-portable host paths (/mnt/..., /tmp/...) whose digest and meaning change per checkout. The defect is in the producer: the importer must emit repository-relative authoredIn (StripPathPrefixes=[checkout root]); the bridge''s rejection of absolute paths is deliberate.'
+  - id: forbidden_fix.sensei.infer_adjudication_of_a_recorded_architect_answer_from_an_ac
+    title: Infer adjudication of a recorded architect answer from an acceptance message or the dialogue's own governance field
+    summary: Treating an architect's chat acceptance, a record-answer governance_status, or an unverified adjudicate-answer rewrite of a task dialogue as adjudication bypasses the identity-verified question-disposition owner and grant.sensei.question_disposition. It would also let task control read a recorded answer as a resolved question. In a task, an answer is adjudicated only by a question_disposition_recorded receipt naming the exact answer and statement digest.
+    related_invariants:
+      - closure.only_question_disposition_owner_records_question_outcomes
+      - closure.liveness_every_blocker_has_a_discharge_path
+    reason: In a task, a recorded architect answer is adjudicated only by a question_disposition_recorded receipt from the question-disposition owner under a verified identity and grant; never by an acceptance message, the dialogue governance field, or an unverified command.
+    contract: In a task, a recorded architect answer is adjudicated only by a question_disposition_recorded receipt from the question-disposition owner under a verified identity and grant; never by an acceptance message, the dialogue governance field, or an unverified command.

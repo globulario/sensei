@@ -36,8 +36,11 @@ The task-control executor may perform only registered static reads.
    `sensei generate-questions --closure <closure.yaml> --claims <claims.yaml> --graph-nt <awareness.nt> --created-at <RFC3339> --output <dialogue.yaml>`.
 6. Record only the primary architect answer after the architect supplies it:
    `sensei record-answer --dialogue <dialogue.yaml> --question <id> --statement <text> --classification <type> --author-role <role> --recorded-at <RFC3339> --output <dialogue.yaml>`.
-7. Adjudicate separately:
-   `sensei adjudicate-answer --dialogue <dialogue.yaml> --answer <id> --status <status> --output <dialogue.yaml>`.
+7. Adjudicate separately. Inside a task, only the identity-verified question
+   disposition owner adjudicates (it needs `grant.sensei.question_disposition`):
+   `sensei disposition-question --repo <checkout> --question <id> --disposition answered --reusability <reusable_candidate|task_local> --answer-id <answer-id> --rationale <why>`.
+   `sensei adjudicate-answer` works only on offline dialogues and refuses a
+   task's dialogue. Never infer adjudication from an acceptance message.
 8. Plan probes when no task-local plan exists:
    `sensei plan-probes --closure <closure.yaml> --claims <claims.yaml> --dialogue <dialogue.yaml> --graph-nt <awareness.nt> --output <probes.yaml>`.
 9. Record non-static or externally produced probe results only after an external actor reports

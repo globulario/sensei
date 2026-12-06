@@ -605,10 +605,13 @@ invariants:
     required_tests:
       - golang/coverage/phase8_contract_test.go:TestPhase8GovernedContractPresent
       - golang/architecture/questiondisposition/e2e_test.go:TestE2EAnsweredReusableRecordsAndProjects
+      - golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
     contract: >
       An authoritative task question outcome is established only by a
       question_disposition_recorded ledger event appended by the question-disposition
-      owner, binding task/session/result-transition identity, the stable question ID
+      owner, binding task/session/result-transition identity (or, for a question raised
+      before any result, stage pre_mutation and the task_control_projected projection
+      that carried it), the stable question ID
       from the Phase-7 architect_questions bundle, the disposition (answer, dismiss,
       defer, or task_local), and an answering actor verified via
       authority.VerifyActorBinding. No dialogue answer, ledger payload, caller string,
@@ -2364,6 +2367,7 @@ invariants:
       - golang/architecture/closure/liveness_test.go:TestEveryEmittableActionHasADischargePath
       - golang/architecture/questiongen/closure_liveness_test.go:TestStaleSourceClaimNeverLeavesAnUndischargeableBlocker
       - golang/architecture/taskcontrol/closure_liveness_test.go:TestUndeliveredObligationIsNamedForItsResponsibleParty
+      - golang/architecture/taskcontrol/adjudication_liveness_test.go:TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence
     contract: Closure must never emit an obligation that no participant or Sensei mechanism can discharge; sufficient current evidence permits closure without an artificial question, and a governance machinery that cannot offer a path reports its own defect.
   - id: authority.semantic_scope_not_path_overlap
     title: 'INV-AUTHORITY-SEMANTIC-SCOPE: authority conflicts are judged against the governed truth, not overlapping paths'

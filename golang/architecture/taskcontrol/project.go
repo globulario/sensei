@@ -82,9 +82,10 @@ func Project(in Inputs) (TaskControlState, error) {
 		probeByQuestion[p.QuestionID] = append(probeByQuestion[p.QuestionID], p)
 		state.Probes = append(state.Probes, classifyProbe(p, resultByProbe[p.ID], in.Binding, in.Probes.Binding))
 	}
+	recordedAnswers := recordedAnswersByQuestion(in.Dialogue.Answers)
 	questionByID := map[string]ClassifiedQuestion{}
 	for _, q := range in.Dialogue.OpenQuestions {
-		cq := classifyQuestion(q, probeByQuestion[q.ID], resultByProbe, in.Dispositions[q.ID])
+		cq := classifyQuestion(q, probeByQuestion[q.ID], resultByProbe, in.Dispositions[q.ID], recordedAnswers[q.ID])
 		questionByID[q.ID] = cq
 		state.Questions = append(state.Questions, cq)
 	}
@@ -255,7 +256,21 @@ func classifyProbe(p probe.EvidenceProbe, result probe.ProbeResult, taskBinding,
 	return normalizeClassifiedProbe(cp)
 }
 
-func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe, results map[string]probe.ProbeResult, decided dispositionsemantics.Decision) ClassifiedQuestion {
+// recordedAnswersByQuestion indexes the answers whose governance status is
+// still `recorded` -- written down, never adjudicated -- by the question they
+// answer.
+func recordedAnswersByQuestion(answers []architecture.ArchitectAnswer) map[string][]string {
+	out := map[string][]string{}
+	for _, a := range answers {
+		if a.GovernanceStatus != architecture.AnswerGovernanceRecorded || len(a.AnswersQuestions) == 0 {
+			continue
+		}
+		out[a.AnswersQuestions[0]] = append(out[a.AnswersQuestions[0]], a.ID)
+	}
+	return out
+}
+
+func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe, results map[string]probe.ProbeResult, decided dispositionsemantics.Decision, recordedAnswers []string) ClassifiedQuestion {
 	cq := ClassifiedQuestion{
 		ID: q.ID, BlockingEffect: "load_bearing", Priority: q.Priority,
 		QuestionText: q.QuestionText, BlockerIDs: clean(q.BlocksClosureBlockers),
@@ -265,6 +280,17 @@ func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe,
 		cq.ProbeIDs = append(cq.ProbeIDs, p.ID)
 	}
 	cq.ProbeIDs = clean(cq.ProbeIDs)
+	// #392: a RECORDED answer is non-probative; the question is not resolved
+	// until a governed disposition adjudicates it. Reading `answered` as a
+	// resolved lifecycle made the blocker look delivered while the selector
+	// fell through to advance_convergence, which replays and discharges
+	// nothing. A contested decision adjudicates nothing either.
+	if q.Status == architecture.QuestionStatusAnswered && len(recordedAnswers) > 0 && !decided.Decided() {
+		cq.ResolutionClass, cq.RequiredActor = ClassAdjudicationRequired, "architect"
+		cq.AwaitingAdjudicationAnswerIDs = clean(recordedAnswers)
+		cq.AnswerabilityBasis = []string{"answer " + cq.AwaitingAdjudicationAnswerIDs[0] + " is recorded but not adjudicated by the question-disposition owner"}
+		return cq
+	}
 	switch q.Status {
 	case architecture.QuestionStatusAnswered, architecture.QuestionStatusResolved, architecture.QuestionStatusSuperseded:
 		cq.ResolutionClass, cq.RequiredActor = ClassMechanicallyAnswerable, "system"
@@ -428,7 +454,9 @@ func blockerClassFromQuestions(ids []string, questions map[string]ClassifiedQues
 		switch questions[id].ResolutionClass {
 		case ClassStaticProbeAnswerable:
 			return ClassStaticProbeAnswerable
-		case ClassArchitectJudgementRequired:
+		case ClassArchitectJudgementRequired, ClassAdjudicationRequired:
+			// Adjudicating a recorded answer is an architect judgement made
+			// through the verified owner; the blocker accounts as one.
 			best = ClassArchitectJudgementRequired
 		case ClassMechanicallyAnswerable:
 			if best == ClassActiveUnresolved {
@@ -630,6 +658,23 @@ func selectNextAction(state TaskControlState, bindingHealthy bool, gov GovernedM
 	if state.PrimaryQuestion != nil {
 		return NextAction{Kind: ActionAnswerArchitectQuestion, TargetID: state.PrimaryQuestion.ID, Summary: state.PrimaryQuestion.QuestionText}
 	}
+	// #392 (INV-CLOSURE-LIVENESS): a recorded-but-unadjudicated answer is
+	// discharged only by adjudication through the identity-verified
+	// question-disposition owner. advance_convergence would replay and
+	// discharge nothing, and the unverified `adjudicate-answer` refuses a
+	// task-governed question, so this is the one path out.
+	for _, q := range state.Questions {
+		if q.ResolutionClass != ClassAdjudicationRequired || len(q.AwaitingAdjudicationAnswerIDs) == 0 {
+			continue
+		}
+		return NextAction{
+			Kind: ActionAdjudicateAnswer, TargetID: q.ID,
+			Summary: "adjudicate the recorded answer " + q.AwaitingAdjudicationAnswerIDs[0] + " to \"" + q.QuestionText +
+				"\" through the identity-verified question-disposition owner (a recorded answer is non-probative; an acceptance message is not adjudication)",
+			CommandHint: "sensei disposition-question --question " + q.ID + " --disposition answered --answer-id " + q.AwaitingAdjudicationAnswerIDs[0] +
+				" --reusability task_local|reusable_candidate --rationale <why>",
+		}
+	}
 	if state.Summary.ActiveRootBlockers > 0 {
 		// INV-CLOSURE-LIVENESS: an obligation must reach its responsible party.
 		if b, party := firstUndeliveredRootBlocker(state); b != nil {
@@ -755,6 +800,7 @@ func normalizeDigestState(state TaskControlState) TaskControlState {
 		state.Questions[i].BlockerIDs = nilIfEmpty(state.Questions[i].BlockerIDs)
 		state.Questions[i].ClaimIDs = nilIfEmpty(state.Questions[i].ClaimIDs)
 		state.Questions[i].ProbeIDs = nilIfEmpty(state.Questions[i].ProbeIDs)
+		state.Questions[i].AwaitingAdjudicationAnswerIDs = nilIfEmpty(state.Questions[i].AwaitingAdjudicationAnswerIDs)
 	}
 	state.Probes = nilProbesIfEmpty(state.Probes)
 	for i := range state.Probes {

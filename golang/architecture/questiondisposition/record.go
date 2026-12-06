@@ -78,7 +78,7 @@ func RecordDisposition(ctx context.Context, req RecordRequest) (RecordResult, er
 	// Replay vs contested is decided from the CURRENT verified chain, not the
 	// Prepare-time snapshot.
 	priors := dispositionsForQuestionResult(taskDir, chain,
-		c.Receipt.QuestionID, c.Receipt.ResultTransitionReceiptDigestSHA256)
+		c.Receipt.QuestionID, c.Receipt.Stage, c.Receipt.ResultTransitionReceiptDigestSHA256)
 	var contested []string
 	for _, p := range priors {
 		if p.ReceiptDigestSHA256 == c.Receipt.ReceiptDigestSHA256 {
