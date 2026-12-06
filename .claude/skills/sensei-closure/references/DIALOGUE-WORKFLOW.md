@@ -22,8 +22,8 @@ through the identity-verified question disposition owner, which requires
 sensei disposition-question --repo <checkout> --question <id> --disposition answered --reusability <reusable_candidate|task_local> --answer-id <answer-id> --rationale <why>
 ```
 
-`sensei adjudicate-answer` is for offline dialogues only; it refuses a dialogue
-inside a task directory. Never infer adjudication from an architect's
+`sensei adjudicate-answer` is deprecated (removal 2027-03-01) and is for offline
+dialogues only; it refuses a dialogue inside a task directory. Never infer adjudication from an architect's
 acceptance message.
 
 Do not paraphrase an answer into a stronger claim. Do not treat a recorded

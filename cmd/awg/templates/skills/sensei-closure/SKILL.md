@@ -39,8 +39,9 @@ The task-control executor may perform only registered static reads.
 7. Adjudicate separately. Inside a task, only the identity-verified question
    disposition owner adjudicates (it needs `grant.sensei.question_disposition`):
    `sensei disposition-question --repo <checkout> --question <id> --disposition answered --reusability <reusable_candidate|task_local> --answer-id <answer-id> --rationale <why>`.
-   `sensei adjudicate-answer` works only on offline dialogues and refuses a
-   task's dialogue. Never infer adjudication from an acceptance message.
+   `sensei adjudicate-answer` is deprecated (removal 2027-03-01), works only on
+   offline dialogues, and refuses a task's dialogue. Never infer adjudication
+   from an acceptance message.
 8. Plan probes when no task-local plan exists:
    `sensei plan-probes --closure <closure.yaml> --claims <claims.yaml> --dialogue <dialogue.yaml> --graph-nt <awareness.nt> --output <probes.yaml>`.
 9. Record non-static or externally produced probe results only after an external actor reports

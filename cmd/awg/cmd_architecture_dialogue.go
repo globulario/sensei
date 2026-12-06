@@ -171,8 +171,15 @@ func runAdjudicateAnswer(args []string) int {
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, `Usage: sensei adjudicate-answer --dialogue <dialogue.yaml> --answer <id> --status <status> [flags]
 
-Apply an explicit governance decision to a recorded architect answer.
-The command does not promote claims, create evidence, query, or mutate the graph.
+DEPRECATED: scheduled for removal on 2027-03-01 (exception
+exception.sensei_adjudicate_answer_offline_only in
+docs/awareness-control/exceptions.yaml). It verifies no actor and checks no
+grant. Inside a task, adjudicate only with the identity-verified
+"sensei disposition-question"; this command refuses a task's dialogue.
+
+Apply an explicit governance decision to a recorded architect answer in an
+offline dialogue. The command does not promote claims, create evidence, query,
+or mutate the graph.
 
 Flags:
 `)
