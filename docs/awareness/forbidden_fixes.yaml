@@ -841,3 +841,9 @@ forbidden_fixes:
     related_invariants:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: A resolved, well-formed digest on a premise receipt proves the extractor read some content, not that the file still has that content. Freshness is decided only by maintenance's source verification (premise.source_digest_changed). Suppressing a question, or closing a claim, because a digest is pinned treats stale evidence as sufficient; the stale claim must be routed to refresh_extraction and reassessed.
+  - id: forbidden_fix.admit_create_by_widening_admission_strict_v1_in_place
+    title: Admit create by widening admission.strict.v1 in place
+    summary: Decisions record policy id and version; widening v1's supported operations would silently change what every recorded v1 decision meant. New capability goes in a new policy version (admission.strict.v2).
+    related_invariants:
+      - awareness.task_claim_scoping_is_task_local_and_explainable
+    reason: Decisions record policy id and version; widening v1's supported operations would silently change what every recorded v1 decision meant. New capability goes in a new policy version (admission.strict.v2).
