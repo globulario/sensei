@@ -2520,6 +2520,41 @@ required_tests:
         - closure.only_question_disposition_owner_records_question_outcomes
       failure_modes:
         - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: cmd/awg/build_repo_root_test.go:TestImportStoreURLPublishesOnlyRepositoryRelativeAuthoredIn
+    title: import --store-url publishes only repository-relative authoredIn and proves closure
+    protects:
+      failure_modes:
+        - failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+      files:
+        - cmd/awg/cmd_import.go
+  - id: cmd/awg/build_repo_root_test.go:TestBuildRepoRootPublishesRelativeProvenanceAndProvesClosure
+    title: A --repo-root scoped publication records relative provenance, proves closure and keeps its exact revision receipt
+    protects:
+      failure_modes:
+        - failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+      files:
+        - cmd/awg/cmd_build.go
+  - id: cmd/awg/build_repo_root_test.go:TestRepoRootClosureRefusesAbsoluteProvenance
+    title: A --repo-root closure report treats absolute provenance as foreign
+    protects:
+      failure_modes:
+        - failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+      files:
+        - cmd/awg/cmd_build.go
+  - id: cmd/awg/build_repo_root_test.go:TestBuildRepoRootRefusesAnInputOutsideTheRoot
+    title: build --repo-root refuses an input not strictly inside the root before writing anything
+    protects:
+      failure_modes:
+        - failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+      files:
+        - cmd/awg/cmd_build.go
+  - id: cmd/awg/build_repo_root_test.go:TestBuildWithoutRepoRootIsByteIdenticalForAbsoluteInputs
+    title: A build without --repo-root keeps the legacy bytes and absolute provenance
+    protects:
+      failure_modes:
+        - failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+      files:
+        - cmd/awg/cmd_build.go
   - id: golang/architecture/questiondisposition/supersession_test.go:TestEditedStatementNamesSupersessionThatDischargesTheBlocker
     title: An edited statement names supersede_disposition and a verified, granted supersession discharges the blocker without deleting history
     protects:

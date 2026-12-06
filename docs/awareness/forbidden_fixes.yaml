@@ -887,6 +887,14 @@ forbidden_fixes:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
     contract: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
+  - id: forbidden_fix.accept_both_absolute_and_repository_relative_provenance_in_a
+    title: Accept both absolute and repository-relative provenance in a repo-root closure report
+    summary: A --repo-root build emits only repository-relative authoredIn. Accepting the absolute form too would let host-path provenance (an input outside the root, or a stale absolute slice) pass closure for a publication that claims to be repository-relative. Closure must accept exactly the form the build mode produced; the default mode keeps its absolute/cwd-relative/as-given roots.
+    protects:
+      files:
+        - cmd/awg/cmd_build.go
+    reason: A --repo-root publication's closure report accepts exactly the repository-relative provenance form that build mode emits
+    contract: A --repo-root publication's closure report accepts exactly the repository-relative provenance form that build mode emits
   - id: forbidden_fix.settle_a_stale_or_contested_question_disposition_by_another
     title: Settle a stale or contested question disposition by another plain disposition, or by rewriting or dropping the prior receipt
     summary: Recording a second disposition without --supersedes only contests the question (no discharge path). Letting the newest receipt win silently, treating any recorded decision as resolving the question, accepting a supersession of a non-latest receipt, or deleting/overwriting the old receipt each erases governed history or lets a stale writer win. Task control must also never read a decision that names another answer id or statement digest as a resolved lifecycle.
