@@ -2444,6 +2444,11 @@ required_tests:
         - awareness.governed_direction_records_must_be_claim_consumable
       failure_modes:
         - failure.imported_project_graph_records_absolute_host_authoredin_path
+  - id: golang/architecture/closureprotocol/schema_test.go:TestCommonSchemaEnumsMatchVocabulary
+    title: Every common.schema.json enum mirrors its closureprotocol vocabulary slice exactly
+    protects:
+      invariants:
+        - awareness.ontology_vocab_importer_drift_forbidden
   - id: cmd/awg/cmd_import_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh
     title: Standalone infer-claims with docs binds and yields the directional claim after a committed import is refreshed
     protects:

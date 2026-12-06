@@ -1,6 +1,6 @@
 format	v1
-seed	digest_sha256	9532f3aeabb7b9bd75bdc2bf704973a2a56a4d8984c3bef2168daa56b7938d6e
-seed	triple_count	10277
-repo	awareness-graph	a4397fcbe5b359b9b1e61f5e8ffc152c88ac5aac
+seed	digest_sha256	8ddb36b79b829f7f5e20ddf37f5035cb24fa2885a564054c4d0b3d1129b97d6b
+seed	triple_count	10281
+repo	awareness-graph	ef3433a8a0291e66e135a22992ae03dd25849ab9
 repo	services	standalone
 tool	yaml2nt	fc8b1a210c0c71e10dac66e079f9bf3e376e1d6758b85a1367bbef91fc0b1111
