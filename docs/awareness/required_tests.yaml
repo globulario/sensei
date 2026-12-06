@@ -2471,3 +2471,52 @@ required_tests:
         - awareness.closure_is_revision_scope_and_task_bound
       failure_modes:
         - failure.refresh_outputs_cited_as_doc_facts_make_the_refresh_s_own_sc
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt
+    title: A task dialogue's unverified accepted, rejected or superseded answer is demoted to recorded
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestTaskDialogueKeepsAdjudicationBackedByGovernedDecision
+    title: A receipt-backed adjudication in a task dialogue stands exactly as the governed fold produces it
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestDecisionForAnotherStatementDoesNotValidateHandSetAcceptance
+    title: A decision for another statement, answer, or a contested decision does not validate a hand-set acceptance
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestOfflineDialogueKeepsItsAdjudication
+    title: Offline dialogue evaluation keeps adjudications unchanged
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestGovernedFoldNeverLeavesAPartialAdjudication
+    title: The governed fold never leaves a half-applied adjudication in the returned or caller's dialogue
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/tasksession/receipt_backed_adjudication_test.go:TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner
+    title: A hand-copied adjudication makes task control name adjudicate_answer through disposition-question
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/questiondisposition/receipt_backed_adjudication_test.go:TestUnverifiedAdjudicationIsDischargedThroughTheVerifiedOwner
+    title: A demoted unverified adjudication is dischargeable through the verified question-disposition owner
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is

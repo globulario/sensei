@@ -13678,6 +13678,42 @@ test_symbols:
     package: convergence
     language: go
     doc: "#392: the governed decision -- never the dialogue's own governance field, and\nnever an acceptance message -- is what adjudicates a recorded answer in the\ntask's view, and only when it names exactly the recorded answer."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestDecisionForAnotherStatementDoesNotValidateHandSetAcceptance
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestDecisionForAnotherStatementDoesNotValidateHandSetAcceptance
+    package: convergence
+    language: go
+    doc: "(3) A decision naming a different statement digest -- or a contested one, or\none about a different answer -- does not validate a hand-set acceptance."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestDemotionIsBoundIntoTheSemanticInputIdentity
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestDemotionIsBoundIntoTheSemanticInputIdentity
+    package: convergence
+    language: go
+    doc: "A demotion is an input to the iteration: a task whose dialogue carried an\nunverified adjudication must not replay an iteration computed before it was\ndemoted, and a task without one keeps its existing input identity."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestGovernedFoldNeverLeavesAPartialAdjudication
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestGovernedFoldNeverLeavesAPartialAdjudication
+    package: convergence
+    language: go
+    doc: "The governed fold must leave a dialogue exactly as it was when an\nadjudication cannot be applied. questiongen.AdjudicateAnswer writes into the\ndocument's slices before normalizing, so folding into the caller's own\nslices left a failed adjudication half-applied -- an accepted answer and a\nresolved question with no valid dialogue behind them."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestOfflineDialogueKeepsItsAdjudication
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestOfflineDialogueKeepsItsAdjudication
+    package: convergence
+    language: go
+    doc: "(4) Offline (no task) evaluation is unchanged: a dialogue adjudicated with\nadjudicate-answer keeps its adjudication when convergence runs on it outside\na task."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt
+    package: convergence
+    language: go
+    doc: "(1) In a task, an adjudication with no disposition receipt behind it is\ndemoted to recorded -- non-probative -- and the question it claimed to\ndischarge is open again. Rejection and supersession are adjudications too:\nthe governed owner never produces them, so in a task they are always\nunverified."
+  - id: golang/architecture/convergence/receipt_backed_adjudication_test.go:TestTaskDialogueKeepsAdjudicationBackedByGovernedDecision
+    file: golang/architecture/convergence/receipt_backed_adjudication_test.go
+    symbol: TestTaskDialogueKeepsAdjudicationBackedByGovernedDecision
+    package: convergence
+    language: go
+    doc: "(2) The same hand-set acceptance WITH an uncontested governed decision naming\nthat exact answer and statement digest is exactly what\nApplyGovernedAdjudications would have produced, so it stands."
   - id: golang/architecture/dashboardprojection/fixtures_test.go:TestFixturesDirectoryHasNoUnexpectedContent
     file: golang/architecture/dashboardprojection/fixtures_test.go
     symbol: TestFixturesDirectoryHasNoUnexpectedContent
@@ -20866,6 +20902,12 @@ test_symbols:
     package: questiondisposition_test
     language: go
     doc: "A pre-mutation ruling (#392) records the same typed exclusions (#385) as a\nresult-stage one: declared ones survive, an explicit empty set is declared\n\"none\", and an omitted set stays unknown -- never read as \"none\"."
+  - id: golang/architecture/questiondisposition/receipt_backed_adjudication_test.go:TestUnverifiedAdjudicationIsDischargedThroughTheVerifiedOwner
+    file: golang/architecture/questiondisposition/receipt_backed_adjudication_test.go
+    symbol: TestUnverifiedAdjudicationIsDischargedThroughTheVerifiedOwner
+    package: questiondisposition_test
+    language: go
+    doc: "#404 (INV-CLOSURE-LIVENESS). A task dialogue that arrives carrying an\nunverified adjudication -- adjudicate-answer run on a copy outside the task,\nthen copied back by hand -- is demoted to recorded in the task's view, and\nthe next action is adjudicate_answer. That action must be a real discharge\npath: the verified owner adjudicates the very answer the file still marks\nadjudicated, and once its receipt exists the task's view holds the answer\naccepted and the blocker discharged."
   - id: golang/architecture/questiongen/closure_liveness_test.go:TestCurrentSourceDerivedClaimClosesWithoutAQuestion
     file: golang/architecture/questiongen/closure_liveness_test.go
     symbol: TestCurrentSourceDerivedClaimClosesWithoutAQuestion
@@ -25465,6 +25507,12 @@ test_symbols:
     package: tasksession
     language: go
     doc: "Witness for Antigravity chunk prod-b P2 on ede08ebe. resultFromSession publishes\nPrepareResult.Modify as CURRENT permission and says it must come from the sole owner. When the\ncurrent decision cannot be loaded, the err==nil guard skips the owner entirely and the session's\nHISTORICAL MutationCapability and NextActions are published instead."
+  - id: golang/architecture/tasksession/receipt_backed_adjudication_test.go:TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner
+    file: golang/architecture/tasksession/receipt_backed_adjudication_test.go
+    symbol: TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner
+    package: tasksession
+    language: go
+    doc: "#404: a dialogue adjudicated OUTSIDE the task with the unverified\n`sensei adjudicate-answer` and copied back in by hand carries\naccepted_for_question with no disposition receipt behind it. The task's view\ndemotes it to recorded, so task control names adjudication through the\nidentity-verified owner -- a live discharge path, never a dead end and never\na delivered answer."
   - id: golang/architecture/tasksession/rename_synthesis_test.go:TestChangePlanFromScopeNeverEmitsRename
     file: golang/architecture/tasksession/rename_synthesis_test.go
     symbol: TestChangePlanFromScopeNeverEmitsRename

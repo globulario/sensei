@@ -122,6 +122,11 @@ type Options struct {
 	// verified ledger; one that does not supplies nothing and every question
 	// stays exactly as open as its dialogue status says.
 	Dispositions map[string]dispositionsemantics.Decision
+	// TaskGoverned marks the evaluation of a TASK's dialogue (#404). In a task
+	// an adjudicated answer counts only when a governed decision backs it, and
+	// any other adjudication is demoted to recorded before evaluation (see
+	// TaskDialogueView). Offline evaluation leaves it false and is unchanged.
+	TaskGoverned bool
 }
 
 type Result struct {
@@ -191,6 +196,13 @@ type InputManifest struct {
 	// ever reaches a projection. The decisions are an input; they belong in the
 	// input identity.
 	GovernedDispositionsDigestSHA256 string `json:"governed_dispositions_digest_sha256,omitempty" yaml:"governed_dispositions_digest_sha256,omitempty"`
+	// UnverifiedAdjudicationsDemoted names the answers of a task dialogue whose
+	// adjudication no governed decision backs and which this iteration read as
+	// recorded (#404). The dialogue digest above is of the dialogue as
+	// supplied, so without this an iteration computed before the demotion
+	// existed would replay. Empty (and omitted) for every unaffected task and
+	// for offline evaluation, so their input identity is unchanged.
+	UnverifiedAdjudicationsDemoted []string `json:"unverified_adjudications_demoted,omitempty" yaml:"unverified_adjudications_demoted,omitempty"`
 }
 
 type StageReceipt struct {
@@ -439,6 +451,14 @@ func loadInputs(opts Options, policy Policy) (loadedInputs, error) {
 	if err != nil {
 		return loadedInputs{}, err
 	}
+	// The manifest digests the dialogue as supplied; the governed decisions are
+	// bound separately (GovernedDispositionsDigestSHA256), and so is any
+	// unverified adjudication a task's view demoted (#404). Every stage reads
+	// the governed view of each answer.
+	view, demoted, err := governedDialogueView(dialogue, opts)
+	if err != nil {
+		return loadedInputs{}, err
+	}
 	manifest := InputManifest{
 		Binding:                          req.Binding,
 		ClosureRequestDigestSHA256:       Digest(requestBytes),
@@ -453,13 +473,10 @@ func loadInputs(opts Options, policy Policy) (loadedInputs, error) {
 		GraphSnapshotDigestVerified:      true,
 		OptionalProbeDocumentWasAbsent:   probeAbsent,
 		GovernedDispositionsDigestSHA256: GovernedDispositionsDigest(opts.Dispositions),
+		UnverifiedAdjudicationsDemoted:   demoted,
 	}
 	manifest.SemanticInputDigestSHA256 = semanticInputDigest(manifest)
-	// The manifest digests the dialogue as supplied; the governed decisions are
-	// bound separately (GovernedDispositionsDigestSHA256) and folded in here, so
-	// every stage reads the task's governed view of each answer.
-	dialogue = ApplyGovernedAdjudications(dialogue, opts.Dispositions)
-	return loadedInputs{Request: req, Claims: claims, Dialogue: dialogue, Evidence: evidence, ExistingProbe: existing, Manifest: manifest, Policy: policy, RepoRevision: repoRevision, GraphReceipt: graphReceipt, GraphPath: opts.Paths.GraphNT, RepositoryRoot: opts.Paths.RepositoryRoot, Dispositions: opts.Dispositions}, nil
+	return loadedInputs{Request: req, Claims: claims, Dialogue: view, Evidence: evidence, ExistingProbe: existing, Manifest: manifest, Policy: policy, RepoRevision: repoRevision, GraphReceipt: graphReceipt, GraphPath: opts.Paths.GraphNT, RepositoryRoot: opts.Paths.RepositoryRoot, Dispositions: opts.Dispositions}, nil
 }
 
 func prepareSession(existing *Session, inputs loadedInputs, policy Policy) (Session, error) {
@@ -1135,7 +1152,10 @@ func ApplyGovernedAdjudications(dialogue architecture.DialogueDocument, decision
 			Digest([]byte(answer.Statement)) != statementDigest {
 			continue
 		}
-		updated, _, err := questiongen.AdjudicateAnswer(dialogue, questiongen.AdjudicateAnswerOptions{
+		// AdjudicateAnswer writes into the document's slices before it
+		// normalizes, so it gets its own copy: a failed adjudication must leave
+		// the dialogue exactly as it was, never half-applied (#404).
+		updated, _, err := questiongen.AdjudicateAnswer(cloneDialogueSlices(dialogue), questiongen.AdjudicateAnswerOptions{
 			AnswerID: answerID, Status: architecture.AnswerGovernanceAcceptedForQuestion,
 		})
 		if err != nil {
@@ -1146,6 +1166,151 @@ func ApplyGovernedAdjudications(dialogue architecture.DialogueDocument, decision
 		dialogue = updated
 	}
 	return dialogue
+}
+
+// TaskDialogueView is the view of a TASK's dialogue every task evaluation
+// reads (#404): unverified adjudications demoted to recorded
+// (DemoteUnverifiedAdjudications), then the governed decisions folded in
+// (ApplyGovernedAdjudications). It returns the ids of the demoted answers.
+//
+// In a task an adjudicated answer therefore stands exactly when the governed
+// fold would have produced it, whatever the dialogue file says and however it
+// came to say it -- adjudicate-answer run on a copy outside the task, a hand
+// edit, or a dialogue supplied at preparation.
+func TaskDialogueView(dialogue architecture.DialogueDocument, decisions map[string]dispositionsemantics.Decision) (architecture.DialogueDocument, []string, error) {
+	demotedView, demoted, err := DemoteUnverifiedAdjudications(dialogue, decisions)
+	if err != nil {
+		return architecture.DialogueDocument{}, nil, err
+	}
+	return ApplyGovernedAdjudications(demotedView, decisions), demoted, nil
+}
+
+// governedDialogueView is the dialogue convergence evaluates: the task view for
+// a task, and for offline evaluation the dialogue as supplied (folding no
+// decisions changes nothing).
+func governedDialogueView(dialogue architecture.DialogueDocument, opts Options) (architecture.DialogueDocument, []string, error) {
+	if opts.TaskGoverned {
+		return TaskDialogueView(dialogue, opts.Dispositions)
+	}
+	return ApplyGovernedAdjudications(dialogue, opts.Dispositions), nil, nil
+}
+
+// DemoteUnverifiedAdjudications returns a task dialogue in which every
+// adjudicated answer that no governed decision backs is read as `recorded`
+// (non-probative), together with the sorted ids of the answers it demoted. The
+// caller's document is never modified.
+//
+// "Adjudicated" means a status only adjudication can set -- record-answer
+// cannot -- and that the identity-verified question-disposition owner is the
+// only one allowed to set in a task:
+//
+//   - accepted_for_question discharges the question. It stands only when one
+//     uncontested answered/task_local decision for the question it answers
+//     names exactly this answer id and the digest of its exact statement.
+//   - rejected and superseded take an architect's answer out of consideration.
+//     The governed owner never produces them, so in a task they are always
+//     unverified, and honouring them would let an unverified actor overrule a
+//     recorded answer.
+//
+// awaiting_evidence and awaiting_governance are recording-time statuses
+// (record-answer may set them) that discharge nothing; they are left as they
+// are.
+//
+// A question that only a demoted answer resolved returns to `answered`, so the
+// demoted answer is named as an adjudication obligation: the discharge path is
+// the question-disposition owner, never a dead end. A replacement question that
+// only an unverified question_reframing acceptance introduced, and that nothing
+// answers or points to, is removed with it.
+func DemoteUnverifiedAdjudications(dialogue architecture.DialogueDocument, decisions map[string]dispositionsemantics.Decision) (architecture.DialogueDocument, []string, error) {
+	demoted := map[string]bool{}
+	for _, a := range dialogue.Answers {
+		if unverifiedAdjudication(a, decisions) {
+			demoted[a.ID] = true
+		}
+	}
+	if len(demoted) == 0 {
+		return dialogue, nil, nil
+	}
+	out := cloneDialogueSlices(dialogue)
+	answered := map[string]bool{}
+	for i := range out.Answers {
+		if demoted[out.Answers[i].ID] {
+			out.Answers[i].GovernanceStatus = architecture.AnswerGovernanceRecorded
+			out.Answers[i].SupersededByAnswer = ""
+		}
+		for _, qid := range out.Answers[i].AnswersQuestions {
+			answered[qid] = true
+		}
+	}
+	orphaned := map[string]bool{}
+	for i := range out.OpenQuestions {
+		q := &out.OpenQuestions[i]
+		kept := []string{}
+		for _, aid := range q.ResolvedByAnswers {
+			if !demoted[aid] {
+				kept = append(kept, aid)
+			}
+		}
+		if len(kept) == len(q.ResolvedByAnswers) {
+			continue
+		}
+		q.ResolvedByAnswers = kept
+		if len(kept) > 0 {
+			continue
+		}
+		if q.Status == architecture.QuestionStatusSuperseded && q.SupersededByQuestion != "" {
+			orphaned[q.SupersededByQuestion] = true
+			q.SupersededByQuestion = ""
+		}
+		q.Status = architecture.QuestionStatusAnswered
+	}
+	if len(orphaned) > 0 {
+		for _, q := range out.OpenQuestions {
+			delete(orphaned, q.SupersededByQuestion)
+		}
+		questions := out.OpenQuestions[:0]
+		for _, q := range out.OpenQuestions {
+			if orphaned[q.ID] && !answered[q.ID] {
+				continue
+			}
+			questions = append(questions, q)
+		}
+		out.OpenQuestions = questions
+	}
+	normalized, err := architecture.NormalizeDialogueDocument(out)
+	if err != nil {
+		return architecture.DialogueDocument{}, nil, fmt.Errorf("demote unverified adjudications: %w", err)
+	}
+	ids := make([]string, 0, len(demoted))
+	for id := range demoted {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	return normalized, ids, nil
+}
+
+// unverifiedAdjudication reports whether a task-dialogue answer carries an
+// adjudicated status no governed decision backs.
+func unverifiedAdjudication(a architecture.ArchitectAnswer, decisions map[string]dispositionsemantics.Decision) bool {
+	switch a.GovernanceStatus {
+	case architecture.AnswerGovernanceAcceptedForQuestion:
+		if len(a.AnswersQuestions) == 0 {
+			return true
+		}
+		answerID, statementDigest, ok := decisions[a.AnswersQuestions[0]].AcceptedAnswer()
+		return !ok || answerID != a.ID || Digest([]byte(a.Statement)) != statementDigest
+	case architecture.AnswerGovernanceRejected, architecture.AnswerGovernanceSuperseded:
+		return true
+	}
+	return false
+}
+
+// cloneDialogueSlices copies the question and answer slices, so a writer of
+// either never reaches the caller's document.
+func cloneDialogueSlices(d architecture.DialogueDocument) architecture.DialogueDocument {
+	d.OpenQuestions = append([]architecture.OpenQuestion(nil), d.OpenQuestions...)
+	d.Answers = append([]architecture.ArchitectAnswer(nil), d.Answers...)
+	return d
 }
 
 // GovernedDispositionsDigest is the deterministic identity of a set of governed

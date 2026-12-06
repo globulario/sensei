@@ -11,10 +11,17 @@ import (
 	"github.com/globulario/sensei/golang/architecture/dispositionsemantics"
 )
 
+// recordedAnswerDialogue is a VALID task dialogue: an invalid one only ever
+// "adjudicated" because questiongen.AdjudicateAnswer wrote into the caller's
+// slices before its normalization failed (#404).
 func recordedAnswerDialogue() architecture.DialogueDocument {
 	return architecture.DialogueDocument{
+		SchemaVersion: "1",
+		Binding:       testRequest().Binding,
 		OpenQuestions: []architecture.OpenQuestion{{ID: "q.1", QuestionText: "intended?", Status: architecture.QuestionStatusAnswered,
-			BlocksClosureDimension: "direction", Priority: architecture.QuestionPriorityHigh}},
+			BlocksClosureDimension: "direction", BlocksClosureBlockers: []string{"blocker.direction.0123456789ab"}, Priority: architecture.QuestionPriorityHigh,
+			AcceptedAnswerTypes: []string{architecture.AnswerTypeIntentStatement}, ReasonsOpen: []string{"intended basis missing"},
+			RiskIfUnresolved: "drift", ArchitectRequired: true, CreatedAt: "2026-07-16T00:00:00Z"}},
 		Answers: []architecture.ArchitectAnswer{{ID: "a.1", AnswersQuestions: []string{"q.1"}, Statement: "keep it pure",
 			Classifications: []string{architecture.AnswerTypeIntentStatement}, GovernanceStatus: architecture.AnswerGovernanceRecorded,
 			RecordedAt: "2026-07-16T00:00:00Z", Author: architecture.AnswerAuthor{Role: "project_architect"}}},
