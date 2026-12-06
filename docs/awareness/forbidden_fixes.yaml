@@ -895,6 +895,18 @@ forbidden_fixes:
         - cmd/awg/cmd_build.go
     reason: A --repo-root publication's closure report accepts exactly the repository-relative provenance form that build mode emits
     contract: A --repo-root publication's closure report accepts exactly the repository-relative provenance form that build mode emits
+  - id: forbidden_fix.settle_a_stale_or_contested_question_disposition_by_another
+    title: Settle a stale or contested question disposition by another plain disposition, or by rewriting or dropping the prior receipt
+    summary: Recording a second disposition without --supersedes only contests the question (no discharge path). Letting the newest receipt win silently, treating any recorded decision as resolving the question, accepting a supersession of a non-latest receipt, or deleting/overwriting the old receipt each erases governed history or lets a stale writer win. Task control must also never read a decision that names another answer id or statement digest as a resolved lifecycle.
+    protects:
+      files:
+        - golang/architecture/questiondisposition/state.go
+        - golang/architecture/taskcontrol/project.go
+    related_invariants:
+      - closure.liveness_every_blocker_has_a_discharge_path
+      - closure.only_question_disposition_owner_records_question_outcomes
+    reason: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.
+    contract: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.
   - id: forbidden_fix.re_stamp_every_machine_adopted_intent_with_head_on_each_refr
     title: Re-stamp every machine-adopted intent with HEAD on each refresh
     summary: Overwriting valid_for_revision, valid_for_graph_digest and decision_timestamp of an intent whose content is unchanged claims an adoption decision at a revision where none was made and rewrites a committed human-corpus file on every refresh (failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the). Keep the stamp while valid_for_content_digest still matches; re-stamp only new, edited, or undigested intents. Excluding intent_*.yaml from the uncommitted-source check instead is also forbidden (forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt).

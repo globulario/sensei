@@ -31,6 +31,7 @@ type dispositionOutput struct {
 	LedgerSequence                 int      `json:"ledger_sequence,omitempty" yaml:"ledger_sequence,omitempty"`
 	Contested                      bool     `json:"contested" yaml:"contested"`
 	ContestedPriorDigests          []string `json:"contested_prior_digests,omitempty" yaml:"contested_prior_digests,omitempty"`
+	SupersedesReceiptDigestSHA256  string   `json:"supersedes_receipt_digest_sha256,omitempty" yaml:"supersedes_receipt_digest_sha256,omitempty"`
 	NextAction                     string   `json:"next_action,omitempty" yaml:"next_action,omitempty"`
 	ProjectionState                string   `json:"projection_state,omitempty" yaml:"projection_state,omitempty"`
 	RefusalCode                    string   `json:"refusal_code,omitempty" yaml:"refusal_code,omitempty"`
@@ -51,7 +52,7 @@ func (s *stringList) Set(v string) error { *s = append(*s, v); return nil }
 // certification claim. With -list it renders the disposable questions instead.
 func runDispositionQuestion(args []string) int {
 	var repoRoot, taskDir, identityRoot, questionID string
-	var disposition, reusability, rationale, answerID, answerFile, scopeDomain, format string
+	var disposition, reusability, rationale, answerID, answerFile, scopeDomain, supersedes, format string
 	var scopeFiles, evidence stringList
 	var list bool
 	fs := flag.NewFlagSet("sensei disposition-question", flag.ContinueOnError)
@@ -68,6 +69,7 @@ func runDispositionQuestion(args []string) int {
 	fs.StringVar(&scopeDomain, "scope-domain", "", "effective scope domain (must not broaden the question)")
 	fs.Var(&scopeFiles, "scope-file", "effective scope file (repeatable)")
 	fs.Var(&evidence, "evidence", "evidence ref (repeatable)")
+	fs.StringVar(&supersedes, "supersedes", "", "receipt digest of the question's CURRENT latest disposition this one supersedes (governed supersession; a stale digest is refused)")
 	exclusions := fs.String("exclusions", "", "typed exclusions of this ruling as a JSON array ('[]' = excludes nothing); omitted = UNKNOWN, which keeps the answer unpromotable")
 	fs.StringVar(&format, "format", "text", "output format: text|yaml|json")
 	if err := fs.Parse(args); err != nil {
@@ -129,6 +131,7 @@ func runDispositionQuestion(args []string) int {
 		EffectiveScopeFiles:  scopeFiles,
 		Exclusions:           declaredExclusions,
 		EvidenceRefs:         evidence,
+		Supersedes:           supersedes,
 	})
 	if err != nil {
 		return renderDispositionError(err, format)
@@ -149,6 +152,7 @@ func runDispositionQuestion(args []string) int {
 		LedgerSequence:                 res.LedgerSequence,
 		Contested:                      len(res.ContestedPriorDigests) > 0,
 		ContestedPriorDigests:          res.ContestedPriorDigests,
+		SupersedesReceiptDigestSHA256:  res.SupersededReceiptDigestSHA256,
 		ProjectionState:                res.ProjectionState,
 		CorrectnessCertified:           false,
 	}
@@ -245,6 +249,9 @@ func renderDispositionHuman(o dispositionOutput) {
 	}
 	if o.Contested {
 		fmt.Printf("contested: %d prior disposition(s) preserved\n", len(o.ContestedPriorDigests))
+	}
+	if o.SupersedesReceiptDigestSHA256 != "" {
+		fmt.Printf("supersedes: %s (preserved on the ledger)\n", o.SupersedesReceiptDigestSHA256)
 	}
 	if o.NextAction != "" {
 		fmt.Printf("next:     %s\n", o.NextAction)
