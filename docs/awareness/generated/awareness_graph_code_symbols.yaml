@@ -3506,6 +3506,18 @@ test_symbols:
     symbol: TestResolveImportRefreshCheckoutRequiresExistingDirectory
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestStandaloneInferClaimsAfterRefreshStillRefusesAnUncommittedHumanDoc
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestStandaloneInferClaimsAfterRefreshStillRefusesAnUncommittedHumanDoc
+    package: main
+    language: go
+    doc: "TestStandaloneInferClaimsAfterRefreshStillRefusesAnUncommittedHumanDoc pins\nthe other half of #403: excluding refresh outputs is not an exemption. A\nhuman-authored, cited awareness document that is modified and uncommitted\nstill unbinds the scan, the governed bridge still refuses, and the refusal\nrests on exactly that document."
+  - id: cmd/awg/cmd_import_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh
+    package: main
+    language: go
+    doc: "TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh pins #403: after\n`sensei import --refresh` of a committed checkout, a standalone\n`sensei infer-claims --graph-nt` with documentation facts enabled (the\ndefault) binds to the revision and yields the governed directional claim.\nThe files the refresh rewrote are generator and reconstruction outputs, whose\nknowledge reaches claims through the graph, so no doc fact cites them."
   - id: cmd/awg/cmd_infer_claims_test.go:TestInferClaimsAllowsCandidateDirectoryOutput
     file: cmd/awg/cmd_infer_claims_test.go
     symbol: TestInferClaimsAllowsCandidateDirectoryOutput
@@ -3532,6 +3544,12 @@ test_symbols:
     symbol: TestInferClaimsDefaultWritesStdoutOnly
     package: main
     language: go
+  - id: cmd/awg/cmd_infer_claims_test.go:TestInferClaimsDocFactsExcludeRefreshOutputs
+    file: cmd/awg/cmd_infer_claims_test.go
+    symbol: TestInferClaimsDocFactsExcludeRefreshOutputs
+    package: main
+    language: go
+    doc: "Refresh and generator outputs are derived artifacts: their knowledge reaches\nclaims through the graph (--graph-nt), not through documentation facts\n(#403). Documentation extraction in infer-claims therefore cites none of\nthem, while human-authored awareness documents are still read and still\nbound to the revision."
   - id: cmd/awg/cmd_infer_claims_test.go:TestInferClaimsDoesNotMutateGraph
     file: cmd/awg/cmd_infer_claims_test.go
     symbol: TestInferClaimsDoesNotMutateGraph

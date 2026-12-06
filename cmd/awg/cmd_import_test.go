@@ -14,6 +14,7 @@ import (
 
 	"github.com/globulario/sensei/golang/architecture"
 	"github.com/globulario/sensei/golang/architecture/adoption"
+	"github.com/globulario/sensei/golang/architecture/inference"
 	"github.com/globulario/sensei/golang/rdf"
 	"gopkg.in/yaml.v3"
 )
@@ -1232,5 +1233,129 @@ func TestImportRefreshSynthesizesGovernedDirectionalClaim(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("no intended directional claim for the imported decision; claims=%d limitations=%+v", len(doc.Claims), doc.Limitations)
+	}
+}
+
+// refreshAfterCommittedImport reproduces the #403 condition: a repository that
+// was imported and committed, then changed and committed again, is refreshed.
+// The refresh regenerates its committed generator outputs, so the working tree
+// differs from HEAD only in files the refresh itself wrote.
+func refreshAfterCommittedImport(t *testing.T) string {
+	t.Helper()
+	root := writeGovernedDirectionImportFixture(t)
+	refresh := func() {
+		code, _, stderr := captureStdoutStderr(t, func() int {
+			return runImport([]string{"--refresh", root, "--domain", "github.com/example/gin", "--depth", "basic"})
+		})
+		if code != 0 {
+			t.Fatalf("import code=%d stderr=%s", code, stderr)
+		}
+	}
+	refresh()
+	commitAll(t, root, "import")
+	writeFile(t, filepath.Join(root, "limits.go"), `package gin
+func Limit(n int) error {
+	if n < 0 { return errInvalid }
+	Max = n
+	return nil
+}
+var Max int
+`)
+	commitAll(t, root, "add limits")
+	refresh()
+	rev, status, _ := architecture.ResolveRevision(root, true)
+	if status != architecture.RevisionResolved {
+		t.Fatalf("revision status=%s", status)
+	}
+	dirty, err := architecture.UncommittedSourceFiles(root, rev, []string{"docs/awareness/generated/source_symbols.yaml"})
+	if err != nil || len(dirty) != 1 {
+		t.Fatalf("fixture does not reproduce #403: refresh left the committed generator output unmodified (dirty=%v err=%v)", dirty, err)
+	}
+	return root
+}
+
+func standaloneInferClaimsAfterRefresh(t *testing.T, root, out string) (int, string) {
+	t.Helper()
+	graph := filepath.Join(root, ".sensei", "project", "graph.nt")
+	raw, err := os.ReadFile(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(raw)
+	code, _, stderr := captureStdoutStderr(t, func() int {
+		return runInferClaims([]string{"--repo", root, "--repo-domain", "github.com/example/gin",
+			"--graph-nt", graph, "--graph-digest", hex.EncodeToString(sum[:]), "--graph-digest-status", "resolved",
+			"--include-docs=true", "--output", out})
+	})
+	return code, stderr
+}
+
+// TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh pins #403: after
+// `sensei import --refresh` of a committed checkout, a standalone
+// `sensei infer-claims --graph-nt` with documentation facts enabled (the
+// default) binds to the revision and yields the governed directional claim.
+// The files the refresh rewrote are generator and reconstruction outputs, whose
+// knowledge reaches claims through the graph, so no doc fact cites them.
+func TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh(t *testing.T) {
+	root := refreshAfterCommittedImport(t)
+	out := filepath.Join(t.TempDir(), "claims.yaml")
+	code, stderr := standaloneInferClaimsAfterRefresh(t, root, out)
+	if code != 0 {
+		t.Fatalf("standalone infer-claims after refresh code=%d stderr=%s", code, stderr)
+	}
+	if strings.Contains(stderr, "UNBOUND REVISION") {
+		t.Fatalf("standalone infer-claims after refresh is unbound: %s", stderr)
+	}
+	doc, err := architecture.LoadClaimDocument(out)
+	if err != nil {
+		t.Fatalf("load claims: %v", err)
+	}
+	if doc.Binding.RevisionStatus != architecture.RevisionResolved || doc.Binding.Revision == "" {
+		t.Fatalf("binding=%+v, want a resolved revision", doc.Binding)
+	}
+	found := false
+	for _, claim := range doc.Claims {
+		if claim.InferenceRule == "rule.governed_direction_record.v1" &&
+			claim.Statement.Predicate == "defines_intended_direction_for_scope" &&
+			claim.Statement.Subject == "decision.gin.state_validated_before_write" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no intended directional claim from standalone infer-claims; claims=%d limitations=%+v", len(doc.Claims), doc.Limitations)
+	}
+}
+
+// TestStandaloneInferClaimsAfterRefreshStillRefusesAnUncommittedHumanDoc pins
+// the other half of #403: excluding refresh outputs is not an exemption. A
+// human-authored, cited awareness document that is modified and uncommitted
+// still unbinds the scan, the governed bridge still refuses, and the refusal
+// rests on exactly that document.
+func TestStandaloneInferClaimsAfterRefreshStillRefusesAnUncommittedHumanDoc(t *testing.T) {
+	root := refreshAfterCommittedImport(t)
+	decisions := filepath.Join(root, "docs", "awareness", "decisions.yaml")
+	raw, err := os.ReadFile(decisions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(decisions, append(raw, []byte("# Apply must never write unvalidated state.\n")...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, stderr := standaloneInferClaimsAfterRefresh(t, root, filepath.Join(t.TempDir(), "claims.yaml"))
+	if code == 0 {
+		t.Fatalf("infer-claims bound a scan citing an uncommitted human-authored doc; stderr=%s", stderr)
+	}
+	if !strings.Contains(stderr, "requires resolved repository revision") {
+		t.Fatalf("refusal is not the unbound-revision refusal: %s", stderr)
+	}
+	reg, err := inference.DefaultRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, _ := buildInferClaimsResult(root, inferClaimsOptions{Repo: root, Format: "yaml",
+		IncludeDocs: true, IncludeTests: true, GraphDigestStatus: architecture.GraphDigestNotRequested}, reg)
+	if !strings.Contains(result.UnboundRevisionReason, ": 1 cited source file(s)") ||
+		!strings.Contains(result.UnboundRevisionReason, "(docs/awareness/decisions.yaml)") {
+		t.Fatalf("unbound reason=%q, want exactly docs/awareness/decisions.yaml", result.UnboundRevisionReason)
 	}
 }

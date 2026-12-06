@@ -704,6 +704,94 @@ func TestInferClaimsStillBindsWhenAnUncitedFileIsUncommitted(t *testing.T) {
 	}
 }
 
+// Refresh and generator outputs are derived artifacts: their knowledge reaches
+// claims through the graph (--graph-nt), not through documentation facts
+// (#403). Documentation extraction in infer-claims therefore cites none of
+// them, while human-authored awareness documents are still read and still
+// bound to the revision.
+func TestInferClaimsDocFactsExcludeRefreshOutputs(t *testing.T) {
+	root := writeInferClaimsFixture(t, false)
+	normative := "# Value must never be written before validation.\n"
+	writeFile(t, filepath.Join(root, "docs", "awareness", "invariants.yaml"), normative+"invariants: []\n")
+	writeFile(t, filepath.Join(root, "docs", "awareness", "generated", "components.yaml"), normative+"components: []\n")
+	writeFile(t, filepath.Join(root, "docs", "awareness", "generated", "nested", "tests.md"), normative)
+	writeFile(t, filepath.Join(root, ".sensei", "project", "knowledge", "invariants.yaml"), normative+"invariants: []\n")
+	runGit(t, root, "init")
+	runGit(t, root, "config", "user.email", "test@example.com")
+	runGit(t, root, "config", "user.name", "Test User")
+	commitAll(t, root, "initial")
+
+	report, err := buildInvariantExtractionReport(root, invariantExtractOptions{Repo: root, IncludeDocs: true, MinimumConfidence: "low"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sawGeneratedRaw := false
+	for _, f := range report.Facts {
+		if f.Kind == "documentation_claim" && strings.HasPrefix(f.Evidence.SourceFile, "docs/awareness/generated/") {
+			sawGeneratedRaw = true
+		}
+	}
+	if !sawGeneratedRaw {
+		t.Fatal("fixture is inert: the extractor produced no documentation fact for a generated path")
+	}
+	kept, dropped := withoutRefreshOutputDocFacts(report.Facts)
+	if dropped != 2 {
+		t.Fatalf("dropped=%d documentation facts, want the 2 citing docs/awareness/generated", dropped)
+	}
+	sawHuman := false
+	for _, f := range kept {
+		for _, p := range append([]string{f.Evidence.SourceFile}, f.Scope.Files...) {
+			if f.Kind == "documentation_claim" && (strings.HasPrefix(p, "docs/awareness/generated/") || strings.HasPrefix(p, ".sensei/project/")) {
+				t.Fatalf("documentation fact still cites refresh output %s: %+v", p, f)
+			}
+		}
+		if f.Kind == "documentation_claim" && f.Evidence.SourceFile == "docs/awareness/invariants.yaml" {
+			sawHuman = true
+		}
+	}
+	if !sawHuman {
+		t.Fatal("human-authored docs/awareness/invariants.yaml produced no documentation fact")
+	}
+
+	// A rewritten generator output no longer unbinds the scan, and the
+	// document says what was not read.
+	writeFile(t, filepath.Join(root, "docs", "awareness", "generated", "components.yaml"), normative+"components: [x]\n")
+	reg, err := inference.DefaultRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := inferClaimsOptions{Repo: root, IncludeDocs: true, IncludeTests: true,
+		GraphDigestStatus: architecture.GraphDigestResolved, GraphDigest: strings.Repeat("a", 64)}
+	result, err := buildInferClaimsResult(root, opts, reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Document.Binding.RevisionStatus != architecture.RevisionResolved {
+		t.Fatalf("rewritten generator output unbound the scan: %q", result.UnboundRevisionReason)
+	}
+	sawScope := false
+	for _, lim := range result.Document.Limitations {
+		if lim.Scope == "refresh_outputs" && !lim.Blocking {
+			sawScope = true
+		}
+	}
+	if !sawScope {
+		t.Fatalf("no non-blocking limitation records the excluded refresh outputs: %+v", result.Document.Limitations)
+	}
+
+	// The same edit to a human-authored document still unbinds it.
+	writeFile(t, filepath.Join(root, "docs", "awareness", "invariants.yaml"), normative+"invariants: [x]\n")
+	result, err = buildInferClaimsResult(root, opts, reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Document.Binding.RevisionStatus == architecture.RevisionResolved ||
+		!strings.Contains(result.UnboundRevisionReason, ": 1 cited source file(s)") ||
+		!strings.Contains(result.UnboundRevisionReason, "(docs/awareness/invariants.yaml)") {
+		t.Fatalf("uncommitted human-authored doc did not unbind exactly: status=%q reason=%q", result.Document.Binding.RevisionStatus, result.UnboundRevisionReason)
+	}
+}
+
 func inferClaims(t *testing.T, root string) inferClaimsBuildResult {
 	t.Helper()
 	reg, err := inference.DefaultRegistry()

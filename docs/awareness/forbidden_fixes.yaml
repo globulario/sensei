@@ -870,6 +870,15 @@ forbidden_fixes:
     related_invariants:
       - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
     reason: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).
+  - id: forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt
+    title: Exempt refresh-written files from the infer-claims uncommitted-source check
+    summary: Listing files the refresh wrote as allowed-dirty while facts still cite them would bind those facts to a HEAD that lacks the cited bytes (failure.sensei.working_tree_facts_bound_to_head_and_reported_as_resolved). The correct move is that doc-fact extraction does not cite refresh outputs at all (refreshOutputRoots in cmd/awg/cmd_infer_claims.go); every file a fact cites stays checked.
+    protects:
+      files:
+        - cmd/awg/cmd_infer_claims.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+    reason: Listing files the refresh wrote as allowed-dirty while facts still cite them would bind those facts to a HEAD that lacks the cited bytes (failure.sensei.working_tree_facts_bound_to_head_and_reported_as_resolved). The correct move is that doc-fact extraction does not cite refresh outputs at all (refreshOutputRoots in cmd/awg/cmd_infer_claims.go); every file a fact cites stays checked.
   - id: forbidden_fix.guard_task_adjudication_only_by_where_the_dialogue_file_live
     title: Guard task adjudication only by where the dialogue file lives
     summary: Relying on adjudicate-answer refusing paths inside a task directory, or refusing the disposition owner an answer because the dialogue marks it rejected or superseded. Bytes move between paths freely; the first lets a hand-copied adjudication through, the second turns the named adjudicate_answer action into a dead end.
