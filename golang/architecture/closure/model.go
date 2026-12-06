@@ -1577,9 +1577,9 @@ func (b *assessmentBuilder) evalAuthority() {
 	for _, binding := range proj.Bindings {
 		authNodeIDs[binding.AuthorityNodeID] = true
 	}
-	for _, contradiction := range proj.Contradictions {
-		b.addOpen(DimensionAuthority, "critical", "closure.authority.applicable_records_contradict", "applicable authority records disagree", "define_authority", nil, contradiction.AuthorityNodeIDs, nil, cleanPathList([]string{contradiction.TargetFile}))
-		for _, id := range contradiction.AuthorityNodeIDs {
+	for _, group := range groupAuthorityContradictions(proj.Contradictions) {
+		b.addOpen(DimensionAuthority, "critical", "closure.authority.applicable_records_contradict", "applicable authority records disagree", "define_authority", nil, group.AuthorityNodeIDs, nil, group.Files)
+		for _, id := range group.AuthorityNodeIDs {
 			authNodeIDs[id] = true
 		}
 	}
