@@ -455,6 +455,10 @@ func loadInputs(opts Options, policy Policy) (loadedInputs, error) {
 		GovernedDispositionsDigestSHA256: GovernedDispositionsDigest(opts.Dispositions),
 	}
 	manifest.SemanticInputDigestSHA256 = semanticInputDigest(manifest)
+	// The manifest digests the dialogue as supplied; the governed decisions are
+	// bound separately (GovernedDispositionsDigestSHA256) and folded in here, so
+	// every stage reads the task's governed view of each answer.
+	dialogue = ApplyGovernedAdjudications(dialogue, opts.Dispositions)
 	return loadedInputs{Request: req, Claims: claims, Dialogue: dialogue, Evidence: evidence, ExistingProbe: existing, Manifest: manifest, Policy: policy, RepoRevision: repoRevision, GraphReceipt: graphReceipt, GraphPath: opts.Paths.GraphNT, RepositoryRoot: opts.Paths.RepositoryRoot, Dispositions: opts.Dispositions}, nil
 }
 
@@ -1105,6 +1109,44 @@ func Digest(data []byte) string {
 }
 
 func emptyDigest() string { return Digest([]byte("canonical-empty")) }
+
+// ApplyGovernedAdjudications folds the verified question-disposition decisions
+// into a task dialogue: a recorded answer becomes accepted_for_question only
+// when a single uncontested answered/task_local decision names exactly that
+// answer and the digest of its exact statement (#392). Adjudication is never
+// inferred from the dialogue's own governance field or from an acceptance
+// message; anything that does not match exactly is left as it is, so a
+// recorded answer stays non-probative.
+func ApplyGovernedAdjudications(dialogue architecture.DialogueDocument, decisions map[string]dispositionsemantics.Decision) architecture.DialogueDocument {
+	for _, q := range dialogue.OpenQuestions {
+		answerID, statementDigest, ok := decisions[q.ID].AcceptedAnswer()
+		if !ok || q.Status != architecture.QuestionStatusAnswered {
+			continue
+		}
+		var answer *architecture.ArchitectAnswer
+		for i := range dialogue.Answers {
+			if dialogue.Answers[i].ID == answerID {
+				answer = &dialogue.Answers[i]
+				break
+			}
+		}
+		if answer == nil || len(answer.AnswersQuestions) == 0 || answer.AnswersQuestions[0] != q.ID ||
+			answer.GovernanceStatus != architecture.AnswerGovernanceRecorded ||
+			Digest([]byte(answer.Statement)) != statementDigest {
+			continue
+		}
+		updated, _, err := questiongen.AdjudicateAnswer(dialogue, questiongen.AdjudicateAnswerOptions{
+			AnswerID: answerID, Status: architecture.AnswerGovernanceAcceptedForQuestion,
+		})
+		if err != nil {
+			// e.g. a question_reframing answer, whose acceptance needs a
+			// replacement question the disposition does not carry: left recorded.
+			continue
+		}
+		dialogue = updated
+	}
+	return dialogue
+}
 
 // GovernedDispositionsDigest is the deterministic identity of a set of governed
 // decisions, empty when there are none.

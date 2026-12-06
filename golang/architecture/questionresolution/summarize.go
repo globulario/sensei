@@ -75,7 +75,9 @@ func Summarize(ctx context.Context, req SummaryRequest) (Summary, error) {
 		}
 		proj, perr := qd.ProjectQuestion(taskDir, q.QuestionID)
 		switch {
-		case perr != nil || !proj.Disposed:
+		case perr != nil || !proj.Disposed || proj.Latest.Stage != qd.StageResult:
+			// A pre-mutation disposition (#392) binds no result; it can never
+			// resolve a question for this result-bound certificate.
 			qr.State = StateUnresolved
 		case proj.Contested:
 			qr.State = StateContested

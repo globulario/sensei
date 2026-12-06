@@ -21,6 +21,11 @@ const (
 	// receipt in the task ledger. It is terminal — no evidence is outstanding,
 	// because the decision was that none will be sought.
 	ClassGovernedDisposed = "governed_disposed"
+	// ClassAdjudicationRequired: the architect's answer is RECORDED but no
+	// governed disposition has adjudicated it (#392). A recorded answer is
+	// non-probative, so the question is not resolved; the obligation is
+	// adjudication through the identity-verified question-disposition owner.
+	ClassAdjudicationRequired = "adjudication_required"
 
 	ProbeEligible     = "eligible"
 	ProbeCompleted    = "completed"
@@ -111,6 +116,9 @@ type ClassifiedQuestion struct {
 	BlockerIDs         []string `json:"blocker_ids,omitempty" yaml:"blocker_ids,omitempty"`
 	ClaimIDs           []string `json:"claim_ids,omitempty" yaml:"claim_ids,omitempty"`
 	ProbeIDs           []string `json:"probe_ids,omitempty" yaml:"probe_ids,omitempty"`
+	// AwaitingAdjudicationAnswerIDs are the recorded answers an
+	// adjudication_required question is waiting on.
+	AwaitingAdjudicationAnswerIDs []string `json:"awaiting_adjudication_answer_ids,omitempty" yaml:"awaiting_adjudication_answer_ids,omitempty"`
 }
 
 type ClassifiedProbe struct {

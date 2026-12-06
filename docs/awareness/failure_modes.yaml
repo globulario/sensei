@@ -2356,3 +2356,26 @@ failure_modes:
     evidence:
       - 'github.com/davecourtois/persona G0 task: 14 stale claims on persona/llm/anthropic_adapter.py, 30 self_evidenced skips, inspect and modify refused across 3 consecutive task sessions; premise digest 4fa0ca89 pinned, working-tree digest 754e90c6'
       - 'globulario/sensei#387: C1 red at cec8b234, green at 1cf2824a; C8 on an isolated copy: 16 stale blockers routed to refresh_extraction, 0 after re-extraction'
+  - id: failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj
+    title: A pre-mutation architect answer has no identity-verified adjudication path
+    severity: high
+    description: A pre-mutation architect question (e.g. the direction question gating modify admission) could have its answer recorded with sensei record-answer, but the identity-verified question-disposition owner refused it with questiondisposition.no_result_transition because it governed only questions raised after a result transition. The only adjudication path left was sensei adjudicate-answer, which rewrites the dialogue with no actor verification and no grant check. Task control read the recorded (non-probative) answer as a resolved question lifecycle, so the blocker looked delivered and the next action fell through to advance_convergence, which replays (replay_no_new_iteration) and discharges nothing.
+    protects:
+      files:
+        - golang/architecture/questiondisposition/prepare.go
+        - golang/architecture/taskcontrol/project.go
+        - golang/architecture/convergence/convergence.go
+        - cmd/awg/cmd_architecture_dialogue.go
+    related_invariants:
+      - closure.liveness_every_blocker_has_a_discharge_path
+      - closure.only_question_disposition_owner_records_question_outcomes
+    required_tests:
+      - golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
+      - golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAdjudicationWithoutGrantOrIdentityIsRefused
+      - cmd/awg/adjudicate_answer_governed_test.go:TestAdjudicateAnswerRefusesATaskGovernedQuestion
+      - golang/architecture/taskcontrol/adjudication_liveness_test.go:TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence
+      - golang/architecture/convergence/governed_adjudication_test.go:TestGovernedAdjudicationResolvesOnlyTheExactRecordedAnswer
+    evidence:
+      - 'globulario/sensei#392: R-CLOSURE-01 self-admission task.bugfix.91d28cf3ba56 left answer question.3db9115835032309 recorded and never adjudicated'
+      - 'globulario/sensei#392 comment: PERSONA G0 task.feature.0494edc71346 had three recorded answers; next action advance_convergence returned replay_no_new_iteration'
+    contract: Every adjudication of an architect answer in a task is a question_disposition_recorded event appended by the question-disposition owner under a verified identity and grant.sensei.question_disposition, at the result stage or before mutation; a recorded-but-unadjudicated answer is named as an adjudication obligation, never treated as delivered; adjudication is never inferred from an acceptance message or the dialogue governance field.

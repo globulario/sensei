@@ -2358,3 +2358,39 @@ required_tests:
     protects:
       invariants:
         - authority.semantic_scope_not_path_overlap
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
+    title: A pre-mutation answer is adjudicated through the verified question-disposition owner and discharges its blocker
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+        - closure.liveness_every_blocker_has_a_discharge_path
+      failure_modes:
+        - failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAdjudicationWithoutGrantOrIdentityIsRefused
+    title: Pre-mutation adjudication without the disposition grant or a verified identity is refused and appends nothing
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj
+  - id: cmd/awg/adjudicate_answer_governed_test.go:TestAdjudicateAnswerRefusesATaskGovernedQuestion
+    title: The unverified adjudicate-answer command refuses a task-governed question as input or output
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj
+  - id: golang/architecture/taskcontrol/adjudication_liveness_test.go:TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence
+    title: A recorded-but-unadjudicated answer names adjudication through the verified owner, not advance_convergence
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+      failure_modes:
+        - failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj
+  - id: golang/architecture/convergence/governed_adjudication_test.go:TestGovernedAdjudicationResolvesOnlyTheExactRecordedAnswer
+    title: Only an exact uncontested governed decision adjudicates a recorded answer in the task view
+    protects:
+      invariants:
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.sensei.a_pre_mutation_architect_answer_has_no_identity_verified_adj

@@ -35,7 +35,7 @@ authority_domains:
     status: active
     truth_layer: task
     owner_service: service.sensei.question_disposition
-    evidence_freshness: disposition binds the exact task result and architect-questions bundle by digest
+    evidence_freshness: disposition binds the exact task result and architect-questions bundle by digest, or, before any result (stage pre_mutation), the task_control_projected projection that raised the question
     # Semantic scope (INV-AUTHORITY-SEMANTIC-SCOPE): this authority governs the
     # task truth named in owns_state, not the source files. implemented_in names
     # the code that enforces it, for briefings only: editing that code grants no

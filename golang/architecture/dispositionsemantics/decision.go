@@ -53,6 +53,22 @@ type Decision struct {
 	// suppressed demand can always be traced to the decision that suppressed
 	// it.
 	ReceiptDigestSHA256 string
+	// AnswerID and AnswerBytesDigestSHA256 name the exact recorded answer an
+	// answered or task_local decision accepted (#392). Empty when the receipt
+	// carries no answer.
+	AnswerID                string
+	AnswerBytesDigestSHA256 string
+}
+
+// AcceptedAnswer returns the recorded answer a single uncontested answered or
+// task_local decision accepted. It is the only source from which a recorded
+// answer may be treated as adjudicated: never the dialogue's own governance
+// field, and never an architect's acceptance message.
+func (d Decision) AcceptedAnswer() (answerID, statementDigestSHA256 string, ok bool) {
+	if !d.Decided() || (d.State != Answered && d.State != TaskLocal) || d.AnswerID == "" || d.AnswerBytesDigestSHA256 == "" {
+		return "", "", false
+	}
+	return d.AnswerID, d.AnswerBytesDigestSHA256, true
 }
 
 // Recorded reports whether the ledger said anything at all about the question.

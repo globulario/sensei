@@ -10,8 +10,10 @@ import (
 	"os"
 	"strings"
 
+	"github.com/globulario/sensei/golang/architecture"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
+	"github.com/globulario/sensei/golang/architecture/tasksession"
 )
 
 // dispositionOutput is the stable machine render of the disposition owner's
@@ -94,7 +96,16 @@ func runDispositionQuestion(args []string) int {
 		}
 	}
 
+	// A pre-mutation answered disposition adjudicates an answer recorded in the
+	// task's current dialogue (#392); the owner verifies it, the CLI only loads
+	// it. A task with no readable generation supplies none and the owner decides.
+	var dialogue *architecture.DialogueDocument
+	if docs, derr := tasksession.ResolveGenerationDocuments(repoRoot, dir); derr == nil {
+		dialogue = &docs.Dialogue
+	}
+
 	cand, err := qd.Prepare(qd.PrepareRequest{
+		Dialogue:             dialogue,
 		TaskDirectory:        dir,
 		RepositoryRoot:       repoRoot,
 		IdentityRoot:         identityRoot,
@@ -145,6 +156,11 @@ func runDispositionQuestion(args []string) int {
 
 func runDispositionList(taskDir, format string) int {
 	questions, err := qd.OpenQuestionsForLatestTransition(taskDir)
+	var qe *qd.Error
+	if errors.As(err, &qe) && qe.Code == qd.CodeNoResultTransition {
+		// No result yet: list the pre-mutation questions (#392).
+		questions, err = qd.OpenQuestionsForPreMutation(taskDir)
+	}
 	if err != nil {
 		return renderDispositionError(err, format)
 	}

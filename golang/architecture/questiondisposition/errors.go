@@ -29,6 +29,10 @@ const (
 	CodeReloadFailed         = "questiondisposition.reload_failed"
 	CodeProjectionRebuild    = "questiondisposition.projection_rebuild_failed"
 	CodePostCommitValidation = "questiondisposition.post_commit_validation_failed"
+
+	// CodeAnswerNotRecorded: a pre-mutation answered disposition names an
+	// answer the task dialogue does not record for that question (#392).
+	CodeAnswerNotRecorded = "questiondisposition.answer_not_recorded"
 )
 
 // Error is a typed pre-commit failure. Nothing was appended to the ledger.
