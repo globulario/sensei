@@ -167,3 +167,45 @@ func TestCLIDispositionUnauthorizedFailsClosed(t *testing.T) {
 		t.Fatalf("expected refusal render, got %+v", o)
 	}
 }
+
+// TestCLIDispositionSupersedes (#409): -supersedes records a governed
+// supersession of the latest receipt (uncontested, history kept), and naming a
+// receipt that is no longer the latest is refused fail-closed (exit 3).
+func TestCLIDispositionSupersedes(t *testing.T) {
+	env := seedDispositionCLI(t)
+	qid := firstQuestionID(t, env)
+	dir := t.TempDir()
+	run := func(answer, rationale string, extra ...string) (dispositionOutput, int) {
+		t.Helper()
+		answerFile := filepath.Join(dir, rationale+".txt")
+		if err := os.WriteFile(answerFile, []byte(answer), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		args := append([]string{
+			"-repo", env.Repo, "-task-dir", env.TaskDir, "-question", qid,
+			"-disposition", "answered", "-reusability", "reusable_candidate",
+			"-rationale", rationale, "-answer-id", "answer.1", "-answer-file", answerFile, "-format", "json",
+		}, extra...)
+		out, code := captureDisposition(t, args)
+		var o dispositionOutput
+		if err := json.Unmarshal([]byte(out), &o); err != nil {
+			t.Fatalf("json: %v\n%s", err, out)
+		}
+		return o, code
+	}
+	first, code := run("the intended basis is X", "first")
+	if code != 0 {
+		t.Fatalf("first exit %d: %+v", code, first)
+	}
+	second, code := run("the intended basis is X, restated", "second", "-supersedes", first.ReceiptDigestSHA256)
+	if code != 0 || second.Outcome != "recorded" || second.Contested {
+		t.Fatalf("supersession exit %d: %+v", code, second)
+	}
+	if second.SupersedesReceiptDigestSHA256 != first.ReceiptDigestSHA256 || second.NextAction != "promote_reusable" {
+		t.Fatalf("supersession render = %+v", second)
+	}
+	stale, code := run("the intended basis is Y", "third", "-supersedes", first.ReceiptDigestSHA256)
+	if code != 3 || stale.RefusalCode != "questiondisposition.stale_supersession" {
+		t.Fatalf("stale supersession exit %d: %+v", code, stale)
+	}
+}

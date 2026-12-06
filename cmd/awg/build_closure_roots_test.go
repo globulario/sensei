@@ -56,7 +56,7 @@ func TestClosureRootsAcceptTheInputSpellingProvenanceRecords(t *testing.T) {
 		"%s <https://globular.io/awareness#authoredIn> %q .\n",
 		subject, subject, filepath.ToSlash(filepath.Join(rel, "failure_modes.yaml")))
 
-	rep := buildClosureReport("example.com/domain", []string{rel},
+	rep := buildClosureReport("example.com/domain", []string{rel}, "",
 		filepath.Join(t.TempDir(), "graph-authority.json"),
 		seedmeta.Marker{Digest: "d0", TripleCount: 2}, []byte(nt))
 	if rep == nil {
