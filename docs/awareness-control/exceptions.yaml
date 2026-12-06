@@ -40,6 +40,19 @@
 # - Renewed AI remediation async exception to 2026-10-27 because remediation_consumer
 #   still records a workflow while executing restartUnit outside the workflow engine.
 #
+# Governance review 2026-12-06 (owner decision, issue #388): all six entries had
+# expired (2026-10-04..2026-10-27). Re-verified against services/Globular origin
+# heads: no removal condition is met, so each is renewed, not retired.
+# - awareness-graph checkout: AWARENESS_GRAPH_PAT exists (since 2026-06-09) but the
+#   checkout is still continue-on-error. Renewed to 2027-01-05; this is the second
+#   renewal of a one-step fix, so the next review should retire it, not renew it.
+# - services lint, Globular lint: both still continue-on-error. Renewed to 2027-01-05.
+# - services unit tests: still continue-on-error; CI still has no etcd/ScyllaDB.
+#   Renewed to 2027-01-05.
+# - dangling-ref baseline: still 651 lines, not drained. Renewed to 2027-02-04.
+# - AI remediation async: installed_state.owned_by_node_agent is still
+#   accepted_exception. Renewed to 2027-02-04.
+#
 exceptions:
   - id: exception.dangling_refs_baseline
     kind: baseline
@@ -54,8 +67,8 @@ exceptions:
       improve-only ratchet).
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-27"
-    review_after: "2026-10-13"
+    expires: "2027-02-04"
+    review_after: "2027-01-21"
     provisional: true
     removal_condition: >
       Every baselined reference becomes a real anchor (required_tests.yaml /
@@ -74,8 +87,8 @@ exceptions:
       gates below (principle-check, behavioral ratchets, proto-check).
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-27"
-    review_after: "2026-10-13"
+    expires: "2027-01-05"
+    review_after: "2026-12-22"
     provisional: true
     removal_condition: >
       CI gains optional etcd/ScyllaDB, OR the affected tests move to mocks and no
@@ -94,8 +107,8 @@ exceptions:
       flip to a hard gate after a week of green runs.
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-11"
-    review_after: "2026-10-04"
+    expires: "2027-01-05"
+    review_after: "2026-12-22"
     provisional: true
     removal_condition: "Remove continue-on-error after a week of green lint runs."
     evidence: ["services/.github/workflows/ci.yml (lint continue-on-error)"]
@@ -112,8 +125,8 @@ exceptions:
       an org PAT is configured.
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-04"
-    review_after: "2026-09-30"
+    expires: "2027-01-05"
+    review_after: "2026-12-22"
     provisional: true
     removal_condition: "AWARENESS_GRAPH_PAT is configured; drop checkout continue-on-error and prove the cross-repo gates run hard."
     evidence: ["services/.github/workflows/ci.yml (checkout awareness-graph continue-on-error)"]
@@ -130,8 +143,8 @@ exceptions:
       decision: promote to a hard gate or document why it is permanently optional.
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-11"
-    review_after: "2026-10-04"
+    expires: "2027-01-05"
+    review_after: "2026-12-22"
     provisional: true
     removal_condition: "Decide advisory-with-sunset (mirror services) vs permanent; document or remove continue-on-error accordingly."
     evidence: ["Globular/.github/workflows/ci.yml (lint continue-on-error)"]
@@ -148,8 +161,8 @@ exceptions:
       bounded; marked status: accepted_exception.
     owner: davecourtois
     created: "2026-06-26"
-    expires: "2026-10-27"
-    review_after: "2026-10-13"
+    expires: "2027-02-04"
+    review_after: "2027-01-21"
     provisional: true
     removal_condition: "Integrate all remediator actions into the workflow engine so none initiates state change outside workflow dispatch."
     evidence: ["services/docs/intent/meta/audit_history_schema.yaml (status: accepted_exception)"]
