@@ -16,11 +16,27 @@
     },
     "operation_kind": {
       "type": "string",
-      "enum": ["read", "create", "modify", "delete", "rename", "execute", "migrate", "rebuild", "observe"]
+      "enum": ["read", "create", "modify", "delete", "rename", "execute", "migrate", "rebuild", "observe", "dispose", "promote", "complete"]
     },
     "mechanism_kind": {
       "type": "string",
       "enum": ["repository_edit", "owner_rpc", "governed_workflow", "migration_runner", "generated_artifact_rebuild", "test_runner", "runtime_adapter", "manual_authorized"]
+    },
+    "effect_kind": {
+      "type": "string",
+      "enum": ["push", "remote_publication", "deploy", "message", "outward"]
+    },
+    "exclusion": {
+      "description": "One typed carve-out of a human authority ruling (globulario/sensei#385). An exclusion set is tri-state: absent means unknown (never 'none'), an empty array declares no exclusions.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation"],
+      "properties": {
+        "operation": {"$ref": "#/$defs/operation_kind"},
+        "mechanism": {"$ref": "#/$defs/mechanism_kind"},
+        "effects": {"type": "array", "items": {"$ref": "#/$defs/effect_kind"}, "uniqueItems": true},
+        "targets": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+      }
     },
     "evidence_kind": {
       "type": "string",
@@ -48,7 +64,7 @@
     },
     "ledger_event_type": {
       "type": "string",
-      "enum": ["legacy_import", "task_prepared", "convergence_advanced", "closure_assessed", "admission_decided", "authority_resolved", "admission_consumed", "change_observed", "scope_verified", "evidence_recorded", "proof_discharged", "certified", "completed", "revoked", "migration_executed", "task_control_projected", "task_marked_stale"]
+      "enum": ["legacy_import", "task_prepared", "convergence_advanced", "closure_assessed", "admission_decided", "authority_resolved", "admission_consumed", "change_observed", "scope_verified", "result_transition_recorded", "question_disposition_recorded", "evidence_recorded", "proof_discharged", "certified", "completed", "abandoned", "revoked", "migration_executed", "task_control_projected", "task_marked_stale"]
     },
     "artifact_ref": {
       "type": "object",

@@ -12171,6 +12171,12 @@ test_symbols:
     symbol: TestResultTransitionReceiptDigestOmitsSelfDigest
     package: closureprotocol
     language: go
+  - id: golang/architecture/closureprotocol/schema_test.go:TestCommonSchemaEnumsMatchVocabulary
+    file: golang/architecture/closureprotocol/schema_test.go
+    symbol: TestCommonSchemaEnumsMatchVocabulary
+    package: closureprotocol
+    language: go
+    doc: "globulario/sensei#405: every enum in common.schema.json mirrors its Go\nvocabulary slice exactly. The schema had drifted (operation_kind lacked\ndispose/promote/complete and effect_kind did not exist), and nothing failed."
   - id: golang/architecture/closureprotocol/schema_test.go:TestSchemasParseAndAreClosed
     file: golang/architecture/closureprotocol/schema_test.go
     symbol: TestSchemasParseAndAreClosed
