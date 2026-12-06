@@ -27571,6 +27571,36 @@ test_symbols:
     symbol: TestValidIntentIDRejectsMalformedPrefixIDs
     package: coldsource
     language: go
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestFencedSenseiHeadingDoesNotOpenSection
+    file: golang/extractor/coldsource/intent_fence_test.go
+    symbol: TestFencedSenseiHeadingDoesNotOpenSection
+    package: coldsource
+    language: go
+    doc: "TestFencedSenseiHeadingDoesNotOpenSection proves a `## Sensei` line inside a\nfence (e.g. a doc quoting the snippet) does not swallow the repo's own rules."
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestGatherSkipsFullScaffoldedSnippet
+    file: golang/extractor/coldsource/intent_fence_test.go
+    symbol: TestGatherSkipsFullScaffoldedSnippet
+    package: coldsource
+    language: go
+    doc: "TestGatherSkipsFullScaffoldedSnippet proves the whole real `## Sensei`\nsnippet — including the `# ...` shell comments inside its bash fence —\nyields no intents, while a genuine following `## Other` section is still\nmined (issue #415). AGENTS.md is scanned by the same path and covered too."
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestHeadingAfterClosedFenceEndsSection
+    file: golang/extractor/coldsource/intent_fence_test.go
+    symbol: TestHeadingAfterClosedFenceEndsSection
+    package: coldsource
+    language: go
+    doc: "TestHeadingAfterClosedFenceEndsSection proves a real heading after a closed\nfence still ends the Sensei section."
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestMarkdownFenceTracker
+    file: golang/extractor/coldsource/intent_fence_test.go
+    symbol: TestMarkdownFenceTracker
+    package: coldsource
+    language: go
+    doc: "TestMarkdownFenceTracker pins the CommonMark fence rules the heading helper\nrelies on."
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestTildeFenceHashLineIsNotHeading
+    file: golang/extractor/coldsource/intent_fence_test.go
+    symbol: TestTildeFenceHashLineIsNotHeading
+    package: coldsource
+    language: go
+    doc: "TestTildeFenceHashLineIsNotHeading proves a `#` line inside a ~~~ fence does\nnot end the Sensei section, and that a shorter tilde run does not close it."
   - id: golang/extractor/coldsource/intent_grounding_test.go:TestClassifySourceTier
     file: golang/extractor/coldsource/intent_grounding_test.go
     symbol: TestClassifySourceTier

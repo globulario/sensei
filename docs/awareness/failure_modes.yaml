@@ -2462,3 +2462,19 @@ failure_modes:
       - 'globulario/sensei#404: the adjudicate-answer refusal is path-based; a dialogue adjudicated outside a task and copied back carried accepted_for_question with no disposition receipt'
       - TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt and TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner failed before the fix (accepted_for_question honoured); TestGovernedFoldNeverLeavesAPartialAdjudication failed (question resolved by a failed fold)
     contract: In a task, an adjudicated answer status (accepted_for_question, rejected, superseded) counts only when an uncontested governed question-disposition decision names that exact answer id and statement digest; any other is read as recorded and named as an adjudication obligation through disposition-question. Offline dialogue evaluation is unchanged.
+  - id: failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+    title: Intent mining treated hash lines inside code fences as headings and mined Sensei's scaffolded charter
+    severity: high
+    description: 'scanFile ended the excluded ## Sensei section at any line matching ^#{1,2}\s+\S, including ''# ...'' shell comments inside the bash fence of cmd/awg/templates/claude-md-snippet.md, so the remainder of the snippet was mined as the target repo''s intents (issue #415).'
+    protects:
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+    required_tests:
+      - golang/extractor/coldsource/intent_fence_test.go:TestGatherSkipsFullScaffoldedSnippet
+      - golang/extractor/coldsource/intent_fence_test.go:TestTildeFenceHashLineIsNotHeading
+      - golang/extractor/coldsource/intent_fence_test.go:TestHeadingAfterClosedFenceEndsSection
+      - golang/extractor/coldsource/intent_fence_test.go:TestFencedSenseiHeadingDoesNotOpenSection
+      - golang/extractor/coldsource/intent_fence_test.go:TestMarkdownFenceTracker
+    evidence:
+      - a second import --refresh --depth full adopted 9 intents such as intent_a_repair_that_must_never_be_applied_again_*.yaml; standalone infer-claims then refused on the uncommitted normative intent files
+    contract: 'A foreign repository is never mined for Sensei''s own scaffolded charter: the whole ## Sensei section appended to CLAUDE.md/AGENTS.md is excluded up to the next real H1/H2 heading, and lines inside fenced code blocks are never headings.'

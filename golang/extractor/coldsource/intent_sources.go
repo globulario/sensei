@@ -74,6 +74,52 @@ var senseiSectionHeading = regexp.MustCompile(`(?i)^#{1,2}\s+Sensei\b`)
 // which closes a `## Sensei` section. Deeper headings (`### `) stay inside it.
 var markdownH1OrH2 = regexp.MustCompile(`^#{1,2}\s+\S`)
 
+// mdFence tracks CommonMark fenced code blocks while a markdown file is read
+// line by line. It is the single place heading detection lives: a `#` line
+// inside a fence (e.g. a shell comment in a ```bash block) is NOT a heading, so
+// it can neither open nor close the `## Sensei` section (issue #415).
+type mdFence struct {
+	char byte // '`' or '~' while inside a fence; 0 outside
+	n    int  // length of the opening fence run
+}
+
+// heading feeds one raw line to the tracker and reports whether it is an ATX
+// heading outside any fence. Fences open with >=3 backticks or tildes (indented
+// up to 3 spaces; a backtick fence's info string may not contain a backtick) and
+// close only with a run of the same char of length >= the opener and nothing
+// else on the line.
+func (f *mdFence) heading(raw string) bool {
+	indent := 0
+	for indent < len(raw) && raw[indent] == ' ' {
+		indent++
+	}
+	if indent > 3 || (indent < len(raw) && raw[indent] == '\t') {
+		return false // indented code (or inside a fence): never a fence or heading
+	}
+	s := raw[indent:]
+	run := 0
+	if s != "" && (s[0] == '`' || s[0] == '~') {
+		for run < len(s) && s[run] == s[0] {
+			run++
+		}
+	}
+	if f.char != 0 {
+		if run > 0 && s[0] == f.char && run >= f.n && strings.TrimSpace(s[run:]) == "" {
+			f.char, f.n = 0, 0
+		}
+		return false
+	}
+	if run >= 3 && (s[0] == '~' || !strings.Contains(s[run:], "`")) {
+		f.char, f.n = s[0], run
+		return false
+	}
+	level := 0
+	for level < len(s) && s[level] == '#' {
+		level++
+	}
+	return level >= 1 && level <= 6 && (level == len(s) || s[level] == ' ' || s[level] == '\t')
+}
+
 const maxExcerptLen = 240
 
 // GatherIntentExcerpts collects rule-bearing excerpts for the requested source
@@ -147,22 +193,26 @@ func scanFile(path, rel, kind string) []IntentExcerpt {
 	sc.Buffer(make([]byte, 0, 64*1024), 1<<20)
 	line := 0
 	inSenseiSection := false
+	var fence mdFence
 	for sc.Scan() {
 		line++
-		t := strings.TrimSpace(sc.Text())
+		raw := sc.Text()
+		t := strings.TrimSpace(raw)
 		if t == "" {
 			continue
 		}
 		// In markdown, skip the `## Sensei` section that `sensei init` appends —
 		// it is Sensei's charter, not the repo's. Everything from that heading to
-		// the next H1/H2 heading (or EOF) is excluded.
+		// the next H1/H2 heading (or EOF) is excluded. Only real headings count:
+		// `#` lines inside fenced code blocks are not headings.
 		if kind == "docs" {
-			if senseiSectionHeading.MatchString(t) {
+			isHeading := fence.heading(raw)
+			if isHeading && senseiSectionHeading.MatchString(t) {
 				inSenseiSection = true
 				continue
 			}
 			if inSenseiSection {
-				if markdownH1OrH2.MatchString(t) {
+				if isHeading && markdownH1OrH2.MatchString(t) {
 					inSenseiSection = false
 				} else {
 					continue

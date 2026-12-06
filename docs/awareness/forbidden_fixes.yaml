@@ -887,3 +887,11 @@ forbidden_fixes:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
     contract: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
+  - id: forbidden_fix.detect_markdown_section_boundaries_with_a_per_line_heading_r
+    title: Detect markdown section boundaries with a per-line heading regex
+    summary: Matching ^#{1,2}\s+\S (or any regex) against each trimmed line without tracking fences treats '# comment' lines in bash/~~~ fences as headings and ends the Sensei section early; route all heading detection through the single fence-aware mdFence.heading helper in intent_sources.go.
+    protects:
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+    reason: 'Lines inside fenced code blocks are never markdown headings, so they can neither open nor close the excluded ## Sensei section.'
+    contract: 'Lines inside fenced code blocks are never markdown headings, so they can neither open nor close the excluded ## Sensei section.'
