@@ -444,7 +444,14 @@ func findControlQuestion(state taskcontrol.TaskControlState, questionID string) 
 }
 
 // recordedAnswerFor returns the dialogue answer with this id when it answers
-// exactly this question and has not been rejected or superseded.
+// exactly this question.
+//
+// Its governance field is deliberately NOT consulted (#404). In a task only
+// this owner adjudicates, and it never rejects or supersedes an answer, so a
+// rejected or superseded mark in a task dialogue is always unverified: the
+// task's view (convergence.TaskDialogueView) reads such an answer as recorded
+// and names its adjudication here. Refusing it for the mark would turn that
+// named next action into a dead end.
 func recordedAnswerFor(dialogue architecture.DialogueDocument, answerID, questionID string) (architecture.ArchitectAnswer, bool) {
 	if answerID == "" {
 		return architecture.ArchitectAnswer{}, false
@@ -454,10 +461,6 @@ func recordedAnswerFor(dialogue architecture.DialogueDocument, answerID, questio
 			continue
 		}
 		if len(a.AnswersQuestions) == 0 || a.AnswersQuestions[0] != questionID {
-			return architecture.ArchitectAnswer{}, false
-		}
-		switch a.GovernanceStatus {
-		case architecture.AnswerGovernanceRejected, architecture.AnswerGovernanceSuperseded:
 			return architecture.ArchitectAnswer{}, false
 		}
 		return a, true

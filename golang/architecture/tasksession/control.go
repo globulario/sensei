@@ -244,7 +244,7 @@ func AdvanceTask(opts AdvanceTaskOptions) (AdvanceTaskResult, error) {
 			ExistingProbes: paths.Probes,
 		},
 		QuestionCreatedAt: questionCreatedAt(dialogue), PolicyID: convergence.PolicyStrictV1, Session: existingSession,
-		Dispositions: decisions,
+		Dispositions: decisions, TaskGoverned: true,
 	})
 	if err != nil {
 		return AdvanceTaskResult{}, err
@@ -326,6 +326,10 @@ func AdvanceTask(opts AdvanceTaskOptions) (AdvanceTaskResult, error) {
 	if err != nil {
 		return AdvanceTaskResult{}, err
 	}
+	latestDialogue, latestDecisions, err := taskDialogueView(taskDir, latestDialogue)
+	if err != nil {
+		return AdvanceTaskResult{}, err
+	}
 	latestProbes, err := probe.LoadDocument(filepath.Join(convDir, "latest", "probes.yaml"), nil)
 	if err != nil {
 		return AdvanceTaskResult{}, err
@@ -346,7 +350,7 @@ func AdvanceTask(opts AdvanceTaskOptions) (AdvanceTaskResult, error) {
 		Permission: taskcontrol.PermissionSummary{Inspect: decision.InspectionCapability, Modify: modifyCapability, ExactScope: append(append([]string{}, decision.Envelope.ReadPaths...), modifyScope...)},
 		Closure:    closureReport, Dialogue: latestDialogue, Claims: latestClaims, Probes: latestProbes,
 		Results: &batch.Results, BindingHealthy: true, GeneratedAt: observedAt, Receipts: iterationReceiptIDs(latestIter),
-		Dispositions: governedDispositions(taskDir, latestDialogue), GovernedMutation: perm.GovernedMutation,
+		Dispositions: latestDecisions, GovernedMutation: perm.GovernedMutation,
 	})
 	if err != nil {
 		return AdvanceTaskResult{}, err
@@ -474,6 +478,21 @@ func taskHasGovernedDisposition(taskDir string) bool {
 		}
 	}
 	return false
+}
+
+// taskDialogueView is the dialogue task control reads, with the governed
+// decisions it was derived from: the same view convergence evaluates for a task
+// (convergence.TaskDialogueView). An adjudication no governed decision backs --
+// adjudicate-answer run on a copy outside the task and copied back in by hand
+// (#404) -- is read as recorded, so the projection names adjudication through
+// the question-disposition owner instead of treating the question as resolved.
+func taskDialogueView(taskDir string, dialogue architecture.DialogueDocument) (architecture.DialogueDocument, map[string]dispositionsemantics.Decision, error) {
+	decisions := governedDispositions(taskDir, dialogue)
+	view, _, err := convergence.TaskDialogueView(dialogue, decisions)
+	if err != nil {
+		return architecture.DialogueDocument{}, nil, err
+	}
+	return view, decisions, nil
 }
 
 // governedDispositions folds the verified disposition ledger into the form the
@@ -606,6 +625,10 @@ func projectControlStatusAndClosure(repoRoot, taskDir string, active, useLatest,
 	if err != nil {
 		return taskcontrol.TaskControlState{}, closure.Report{}, admission.Decision{}, "", err
 	}
+	dialogue, decisions, err := taskDialogueView(taskDir, dialogue)
+	if err != nil {
+		return taskcontrol.TaskControlState{}, closure.Report{}, admission.Decision{}, "", err
+	}
 	probes, err := probe.LoadDocument(paths.Probes, nil)
 	if err != nil {
 		return taskcontrol.TaskControlState{}, closure.Report{}, admission.Decision{}, "", err
@@ -663,7 +686,7 @@ func projectControlStatusAndClosure(repoRoot, taskDir string, active, useLatest,
 		Permission: taskcontrol.PermissionSummary{Inspect: inspectCapability, Modify: mutationCapability, ExactScope: append(append([]string{}, decision.Envelope.ReadPaths...), modifyScope...)},
 		Closure:    closureReport, Dialogue: dialogue, Claims: claims, Probes: probes, Results: results,
 		BindingHealthy: len(verifyErrors) == 0, BindingErrors: verifyErrors, GeneratedAt: "1970-01-01T00:00:00Z", Receipts: receipts,
-		Dispositions: governedDispositions(taskDir, dialogue), GovernedMutation: perm.GovernedMutation,
+		Dispositions: decisions, GovernedMutation: perm.GovernedMutation,
 	})
 	return state, closureReport, decision, taskDir, err
 }

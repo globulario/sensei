@@ -870,3 +870,11 @@ forbidden_fixes:
     related_invariants:
       - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
     reason: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).
+  - id: forbidden_fix.guard_task_adjudication_only_by_where_the_dialogue_file_live
+    title: Guard task adjudication only by where the dialogue file lives
+    summary: Relying on adjudicate-answer refusing paths inside a task directory, or refusing the disposition owner an answer because the dialogue marks it rejected or superseded. Bytes move between paths freely; the first lets a hand-copied adjudication through, the second turns the named adjudicate_answer action into a dead end.
+    related_invariants:
+      - closure.only_question_disposition_owner_records_question_outcomes
+      - closure.liveness_every_blocker_has_a_discharge_path
+    reason: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
+    contract: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.

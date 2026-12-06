@@ -2425,3 +2425,25 @@ failure_modes:
       - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
     evidence:
       - 'Sensei Code ruling 156: the internal checkpoint publish was authorized with push, remote publication, deploy and messaging excluded. The staged contract_unknown proposal said only ''Authorize'' (#385).'
+  - id: failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+    title: A hand-copied adjudication without a disposition receipt is honoured in a task
+    severity: high
+    description: 'The adjudicate-answer refusal from #401 was path-based. A task dialogue copied outside the task, adjudicated there with the unverified adjudicate-answer (accepted_for_question, rejected or superseded), then copied back in by hand reached convergence and task control unchanged, so convergence read accepted_for_question as discharging the question with no question_disposition_recorded receipt behind it. The same happened for a pre-adjudicated dialogue supplied at prepare-change. Separately, ApplyGovernedAdjudications passed the caller''s slices to questiongen.AdjudicateAnswer, which writes before it normalizes, so a failed adjudication was left half-applied.'
+    protects:
+      files:
+        - golang/architecture/convergence/convergence.go
+        - golang/architecture/tasksession/control.go
+        - golang/architecture/questiondisposition/prepare.go
+    related_invariants:
+      - closure.only_question_disposition_owner_records_question_outcomes
+      - closure.liveness_every_blocker_has_a_discharge_path
+    required_tests:
+      - golang/architecture/convergence/receipt_backed_adjudication_test.go:TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt
+      - golang/architecture/convergence/receipt_backed_adjudication_test.go:TestDecisionForAnotherStatementDoesNotValidateHandSetAcceptance
+      - golang/architecture/convergence/receipt_backed_adjudication_test.go:TestOfflineDialogueKeepsItsAdjudication
+      - golang/architecture/tasksession/receipt_backed_adjudication_test.go:TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner
+      - golang/architecture/questiondisposition/receipt_backed_adjudication_test.go:TestUnverifiedAdjudicationIsDischargedThroughTheVerifiedOwner
+    evidence:
+      - 'globulario/sensei#404: the adjudicate-answer refusal is path-based; a dialogue adjudicated outside a task and copied back carried accepted_for_question with no disposition receipt'
+      - TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt and TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner failed before the fix (accepted_for_question honoured); TestGovernedFoldNeverLeavesAPartialAdjudication failed (question resolved by a failed fold)
+    contract: In a task, an adjudicated answer status (accepted_for_question, rejected, superseded) counts only when an uncontested governed question-disposition decision names that exact answer id and statement digest; any other is read as recorded and named as an adjudication obligation through disposition-question. Offline dialogue evaluation is unchanged.
