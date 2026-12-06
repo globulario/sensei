@@ -9700,11 +9700,6 @@ test_symbols:
     symbol: TestOutOfScopePathIsRefused
     package: admission
     language: go
-  - id: golang/architecture/admission/admission_test.go:TestPolicyV1StillRefusesCreate
-    file: golang/architecture/admission/admission_test.go
-    symbol: TestPolicyV1StillRefusesCreate
-    package: admission
-    language: go
   - id: golang/architecture/admission/admission_test.go:TestReadClosureRefusesMutation
     file: golang/architecture/admission/admission_test.go
     symbol: TestReadClosureRefusesMutation
@@ -9728,11 +9723,6 @@ test_symbols:
   - id: golang/architecture/admission/admission_test.go:TestStrictAdmissionPolicyIsStable
     file: golang/architecture/admission/admission_test.go
     symbol: TestStrictAdmissionPolicyIsStable
-    package: admission
-    language: go
-  - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV1SupportsReadAndModifyOnly
-    file: golang/architecture/admission/admission_test.go
-    symbol: TestStrictPolicyV1SupportsReadAndModifyOnly
     package: admission
     language: go
   - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV2AddsCreateOnly

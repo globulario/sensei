@@ -5,10 +5,10 @@
   "source_dir": "templates/skills/sensei-closure",
   "files": {
     "README.md": "b31f6b3fff76274ec84bad6edf10e876ec067b6904af5af376cefb74f66733e7",
-    "SKILL.md": "220f828203fed3fe11af407c5aa17a264df0f3ccb508f5fe9b4219a63c4fb368",
+    "SKILL.md": "b5ab8dd6d23c325aa2ebee645cd96aa052e3afef0d32c0875a885b8961898161",
     "references/CLOSURE-MODEL.md": "a664aa546332af607434ea552d69b07d353e5ad6df9f01ed46a512c2ab5dc442",
     "references/CONVERGENCE-WORKFLOW.md": "96bb51ce44b8e061ca1e702fa704f7a69cac9fce9ba79b83994b011465e4976c",
-    "references/DIALOGUE-WORKFLOW.md": "9172d0a9d056360d78740e75596a3a602b67c20f546f1044dd569c3c58ad1f50",
+    "references/DIALOGUE-WORKFLOW.md": "0893efdfd7080a95989d2f01655ea626fde96bd545662cc06cbe591acc47aa40",
     "references/EVIDENCE-PROBE-WORKFLOW.md": "78a7d1dd1e6276febf72dbd3b8a2154128e1f9317c42ce8784722b625251c1fe",
     "references/HONESTY-BOUNDARIES.md": "0e53f2b6326823e2639acfd83115b95aab5065c95992d4413d665b2f0e65f4dc"
   }

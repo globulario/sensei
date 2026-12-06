@@ -52,7 +52,7 @@
 //	sensei assess-planes                    Verify ArchitectureClaim architectural-plane basis offline
 //	sensei generate-questions               Generate offline OpenQuestion candidates from closure blockers
 //	sensei record-answer                    Record an exact architect answer offline
-//	sensei adjudicate-answer                Adjudicate a recorded architect answer offline
+//	sensei adjudicate-answer                DEPRECATED (removal 2027-03-01): adjudicate an offline answer
 //	sensei plan-probes                      Generate offline EvidenceProbe plans
 //	sensei record-probe-result              Record an externally executed probe result offline
 //	sensei advance-convergence              Advance one offline convergence session iteration
@@ -510,7 +510,8 @@ Repair and evaluation helpers:
   assess-closure Evaluate bounded architectural closure from explicit artifacts
   generate-questions Generate offline OpenQuestion candidates from closure blockers
   record-answer  Record an exact architect answer offline
-  adjudicate-answer Adjudicate a recorded architect answer offline
+  adjudicate-answer DEPRECATED (removal 2027-03-01): adjudicate an offline answer;
+                 in a task use disposition-question
   plan-probes    Generate offline EvidenceProbe plans from evidence questions
   record-probe-result Record an externally executed probe result offline
   advance-convergence Advance one offline convergence session iteration
