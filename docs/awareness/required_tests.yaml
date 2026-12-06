@@ -2368,3 +2368,8 @@ required_tests:
     protects:
       failure_modes:
         - failure.a_task_that_must_create_a_file_cannot_declare_it_so_one_non
+  - id: golang/architecture/closure/model_test.go:TestAuthorityContradictionReportedOncePerRecordSet
+    title: One authority disagreement is one blocker carrying every affected file
+    protects:
+      failure_modes:
+        - behavioral.task_claim_scope_blocker_explosion

@@ -1972,6 +1972,52 @@ func strconvQuote(s string) string {
 	return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
 }
 
+// globulario/sensei#389: one disagreement among authority records is one
+// decision. It must be reported once, keyed by the conflicting record set,
+// with every affected file on that blocker -- never once per file and pair,
+// which grows with task size rather than with the decisions needed.
+func TestAuthorityContradictionReportedOncePerRecordSet(t *testing.T) {
+	root, graph := closedFixture(t)
+	files := []string{"x.go", "y.go", "z.go"}
+	for _, f := range files[1:] {
+		if err := os.WriteFile(filepath.Join(root, f), []byte("package x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		graph = mergeGraphs(graph, sourceFileGraph(f))
+	}
+	for _, id := range []string{"auth.one", "auth.two", "auth.three"} {
+		graph = mergeGraphs(graph, authorityDomainGraph(id, authorityDomainOptions{
+			CoversPaths:   files,
+			OwnerServices: []string{"service." + id},
+			MayWrite:      []string{"writer." + id},
+			MustMutateVia: []string{"rpc." + id},
+			TruthLayers:   []string{"repository"},
+		}))
+	}
+	req := validRequest()
+	req.Scope.Files = files
+	req.Scope.AccessMode = AccessWrite
+	report, err := Evaluate(validContext(t, root, req, graph))
+	if err != nil {
+		t.Fatalf("Evaluate: %v", err)
+	}
+	var got []Blocker
+	for _, b := range report.Blockers {
+		if b.Code == "closure.authority.applicable_records_contradict" {
+			got = append(got, b)
+		}
+	}
+	if len(got) != 1 {
+		t.Fatalf("want 1 contradiction blocker for 1 conflicting record set, got %d: %#v", len(got), got)
+	}
+	if want := []string{"auth.one", "auth.three", "auth.two"}; strings.Join(got[0].NodeIDs, ",") != strings.Join(want, ",") {
+		t.Fatalf("NodeIDs = %v, want the whole conflicting set %v", got[0].NodeIDs, want)
+	}
+	if strings.Join(got[0].Files, ",") != strings.Join(files, ",") {
+		t.Fatalf("Files = %v, want every affected file %v", got[0].Files, files)
+	}
+}
+
 // globulario/sensei#394: a file the task will create is bound by declaration.
 // It must not raise file_missing / file_unrepresented / scope_unrepresented
 // (three blockers for one non-cause), and it must not already exist.
