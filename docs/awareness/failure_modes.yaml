@@ -2356,3 +2356,21 @@ failure_modes:
     evidence:
       - 'github.com/davecourtois/persona G0 task: 14 stale claims on persona/llm/anthropic_adapter.py, 30 self_evidenced skips, inspect and modify refused across 3 consecutive task sessions; premise digest 4fa0ca89 pinned, working-tree digest 754e90c6'
       - 'globulario/sensei#387: C1 red at cec8b234, green at 1cf2824a; C8 on an isolated copy: 16 stale blockers routed to refresh_extraction, 0 after re-extraction'
+  - id: failure.imported_project_graph_records_absolute_host_authoredin_path
+    title: Imported project graph records absolute host authoredIn paths so governed direction never becomes a claim
+    description: sensei import --refresh compiled docs/awareness through absolute input paths without StripPathPrefixes, so .sensei/project/graph.nt carried authoredIn literals like /mnt/nvme/work/.../decisions.yaml; adopted knowledge additionally cited the transient .sensei/.project-staging-<random>/ directory. normalizeFileAnchor correctly discards absolute paths, so every accepted intended/desired record was rejected with 'governed intended record lacks authoredIn source provenance'. Refresh also never passed --graph-nt to claim inference, leaving the bridge inactive. Direction blockers then had no path through governed knowledge in imported repositories.
+    protects:
+      files:
+        - cmd/awg/cmd_import.go
+        - cmd/awg/governance_helpers.go
+    related_invariants:
+      - awareness.governed_direction_records_must_be_claim_consumable
+    required_tests:
+      - cmd/awg/cmd_import_test.go:TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+      - cmd/awg/cmd_import_test.go:TestImportRefreshSynthesizesGovernedDirectionalClaim
+    forbidden_fix:
+      - make normalizeFileAnchor accept absolute host paths
+    evidence:
+      - 'globulario/sensei#395: in davecourtois/persona 65 of 66 authoredIn values were absolute /mnt/nvme/work/... paths; 2 governed decisions (intended, desired) produced 0 directional claims'
+      - TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn failed before the fix with an absolute /tmp/... authoredIn and then with .sensei/.project-staging-NNN/knowledge/invariants.yaml
+    contract: authoredIn provenance in a reconstructed project graph is repository-relative (forward slashes, relative to the imported checkout root), and import --refresh feeds that graph to the governed-direction bridge

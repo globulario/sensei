@@ -841,3 +841,12 @@ forbidden_fixes:
     related_invariants:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: A resolved, well-formed digest on a premise receipt proves the extractor read some content, not that the file still has that content. Freshness is decided only by maintenance's source verification (premise.source_digest_changed). Suppressing a question, or closing a claim, because a digest is pinned treats stale evidence as sufficient; the stale claim must be routed to refresh_extraction and reassessed.
+  - id: forbidden_fix.make_normalizefileanchor_accept_absolute_host_authoredin_pat
+    title: Make normalizeFileAnchor accept absolute host authoredIn paths
+    summary: 'Accepting absolute authoredIn in the governed-direction bridge would make directional claims cite non-portable host paths (/mnt/..., /tmp/...) whose digest and meaning change per checkout. The defect is in the producer: the importer must emit repository-relative authoredIn (StripPathPrefixes=[checkout root]); the bridge''s rejection of absolute paths is deliberate.'
+    protects:
+      files:
+        - golang/architecture/inference/governed_direction.go
+    related_invariants:
+      - awareness.governed_direction_records_must_be_claim_consumable
+    reason: 'Accepting absolute authoredIn in the governed-direction bridge would make directional claims cite non-portable host paths (/mnt/..., /tmp/...) whose digest and meaning change per checkout. The defect is in the producer: the importer must emit repository-relative authoredIn (StripPathPrefixes=[checkout root]); the bridge''s rejection of absolute paths is deliberate.'
