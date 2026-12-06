@@ -2647,3 +2647,38 @@ required_tests:
         - awareness.closure_is_revision_scope_and_task_bound
       failure_modes:
         - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestGatherSkipsFullScaffoldedSnippet
+    title: The real scaffolded CLAUDE.md/AGENTS.md Sensei snippet yields no intents while a following real section is mined
+    protects:
+      failure_modes:
+        - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestTildeFenceHashLineIsNotHeading
+    title: A hash line inside a tilde fence does not end the Sensei section
+    protects:
+      failure_modes:
+        - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestHeadingAfterClosedFenceEndsSection
+    title: A real heading after a closed fence still ends the Sensei section
+    protects:
+      failure_modes:
+        - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestFencedSenseiHeadingDoesNotOpenSection
+    title: 'A fenced ## Sensei example does not open an excluded section'
+    protects:
+      failure_modes:
+        - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+      files:
+        - golang/extractor/coldsource/intent_sources.go
+  - id: golang/extractor/coldsource/intent_fence_test.go:TestMarkdownFenceTracker
+    title: Markdown fence tracker follows CommonMark fence open/close and ATX heading rules
+    protects:
+      failure_modes:
+        - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
+      files:
+        - golang/extractor/coldsource/intent_sources.go
