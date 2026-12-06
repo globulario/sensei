@@ -10,6 +10,7 @@ import (
 
 	"github.com/globulario/sensei/golang/architecture/governedmutation"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
+	"github.com/globulario/sensei/golang/architecture/questionpromotion"
 )
 
 // Architect ruling on #390: removing governed promotion's path coverage must
@@ -20,10 +21,13 @@ import (
 // truth: certification still refuses the reusable answer.
 func TestRepositoryEditOfTheRecordDoesNotSubstituteForPromotion(t *testing.T) {
 	w := seedWorld(t)
-	w.dispose2(t, w.Questions[0].QuestionID, qd.DispositionAnswered, qd.ReusabilityReusableCandidate, "A")
+	disp := w.dispose2(t, w.Questions[0].QuestionID, qd.DispositionAnswered, qd.ReusabilityReusableCandidate, "A")
 	w.dispose2(t, w.Questions[1].QuestionID, qd.DispositionAnswered, qd.ReusabilityTaskLocal, "B")
 
-	if _, err := governedmutation.Apply(governedmutation.Request{RepositoryRoot: w.Repo, Proposal: proposedInvariant()}); err != nil {
+	// The exact record a promotion would write carries the ruling it promotes.
+	record := proposedInvariant()
+	record.AuthorityRuling = questionpromotion.AuthorityRulingFor(disp)
+	if _, err := governedmutation.Apply(governedmutation.Request{RepositoryRoot: w.Repo, Proposal: record}); err != nil {
 		t.Fatalf("direct governed-source write: %v", err)
 	}
 	data, _ := os.ReadFile(filepath.Join(w.Repo, "docs", "awareness", "invariants.yaml"))

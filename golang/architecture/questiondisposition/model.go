@@ -90,12 +90,32 @@ type QuestionDispositionReceipt struct {
 	EffectiveScopeDomain string   `json:"effective_scope_domain,omitempty" yaml:"effective_scope_domain,omitempty"`
 	EffectiveScopeFiles  []string `json:"effective_scope_files,omitempty" yaml:"effective_scope_files,omitempty"`
 
+	// Typed exclusions of this ruling: "all X except Y" (globulario/sensei#385).
+	// Two fields because the canonical receipt bytes drop empty lists: without
+	// ExclusionsDeclared, "the ruling excludes nothing" would be persisted
+	// exactly like "nobody said". ExclusionsDeclared=false means UNKNOWN and
+	// leaves the disposition unpromotable; receipts recorded before #385 carry
+	// neither field, so they keep their digests and read as unknown. Use
+	// DeclaredExclusions rather than reading the two fields separately.
+	ExclusionsDeclared bool                        `json:"exclusions_declared,omitempty" yaml:"exclusions_declared,omitempty"`
+	Exclusions         []closureprotocol.Exclusion `json:"exclusions,omitempty" yaml:"exclusions,omitempty"`
+
 	EvidenceRefs []string `json:"evidence_refs,omitempty" yaml:"evidence_refs,omitempty"`
 
 	Producer   string `json:"producer" yaml:"producer"`
 	DisposedAt string `json:"disposed_at" yaml:"disposed_at"`
 
 	ReceiptDigestSHA256 string `json:"receipt_digest_sha256,omitempty" yaml:"receipt_digest_sha256,omitempty"`
+}
+
+// DeclaredExclusions returns the ruling's exclusions in their tri-state form:
+// nil when unknown, a non-nil (possibly empty) set when declared.
+func (in QuestionDispositionReceipt) DeclaredExclusions() *[]closureprotocol.Exclusion {
+	if !in.ExclusionsDeclared {
+		return nil
+	}
+	out := append([]closureprotocol.Exclusion{}, in.Exclusions...)
+	return closureprotocol.NormalizeExclusions(&out)
 }
 
 // Digest returns the self-excluding SHA-256 of the receipt (ReceiptDigestSHA256
@@ -156,6 +176,12 @@ func Validate(in QuestionDispositionReceipt) error {
 		if in.AnswerID != "" || in.AnswerBytesDigestSHA256 != "" {
 			return errors.New("dismissed/deferred disposition carries no answer")
 		}
+	}
+	if !in.ExclusionsDeclared && len(in.Exclusions) > 0 {
+		return errors.New("question disposition: exclusions present but not declared")
+	}
+	if errs := closureprotocol.ValidateExclusions(in.DeclaredExclusions()); len(errs) > 0 {
+		return errors.New("question disposition: " + strings.Join(errs, "; "))
 	}
 	if strings.TrimSpace(in.Producer) == "" {
 		return errors.New("question disposition: producer is required")

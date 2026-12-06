@@ -36,6 +36,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/governedmutation"
 	"github.com/globulario/sensei/golang/graphgeneration"
 	"github.com/globulario/sensei/golang/propose"
@@ -116,6 +117,8 @@ func runPropose(args []string) int {
 	contract := fs.String("contract", "", "the contract that was violated or clarified")
 	proposedContract := fs.String("proposed-contract", "", "contract_unknown: the contract you propose")
 	revisionRequest := fs.String("revision-request", "", "contract_unknown: a request to revise an existing contract")
+	authorityRuling := fs.String("authority-ruling", "", "reference to the human authority ruling this entry carries; its --exclusions must then be declared before it can become governed knowledge")
+	exclusions := fs.String("exclusions", "", `typed exclusions of the authority ruling, as a JSON array: [{"operation":"execute","effects":["push","deploy"],"targets":["..."]}]. Pass '[]' to declare that the ruling excludes nothing; omitting the flag leaves them UNKNOWN (never read as none)`)
 
 	var sourceFiles, relatedInvariants, relatedFailures multiString
 	var requiredTests, forbiddenFixes, evidence, introducedBy multiString
@@ -165,6 +168,12 @@ Kinds:
 Contract-first rule: every entry must connect to a contract — link an
 invariant/failure_mode (or pass --contract). Vague notes are rejected.
 
+Authority rulings: an entry that carries a human authority ruling
+(--authority-ruling) states its exclusions as typed --exclusions JSON, never as
+prose. '[]' declares that it excludes nothing. Omitting --exclusions leaves them
+unknown, so the entry may be queued as a candidate but never written as
+governed knowledge.
+
 Flags:
 `)
 		fs.PrintDefaults()
@@ -172,6 +181,15 @@ Flags:
 
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	var parsedExclusions *[]closureprotocol.Exclusion
+	if flagWasSet(fs, "exclusions") {
+		ex, err := parseExclusionsJSON(*exclusions)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sensei propose: %v\n", err)
+			return 2
+		}
+		parsedExclusions = ex
 	}
 
 	// Base request: JSON if provided, else empty; flags override set fields.
@@ -202,6 +220,8 @@ Flags:
 		"contract":            func() { req.Contract = *contract },
 		"proposed-contract":   func() { req.ProposedContract = *proposedContract },
 		"revision-request":    func() { req.RevisionRequest = *revisionRequest },
+		"authority-ruling":    func() { req.AuthorityRuling = *authorityRuling },
+		"exclusions":          func() { req.Exclusions = parsedExclusions },
 		"source-file":         func() { req.SourceFiles = append(req.SourceFiles, sourceFiles...) },
 		"related-invariant":   func() { req.RelatedInvariants = append(req.RelatedInvariants, relatedInvariants...) },
 		"related-failure":     func() { req.RelatedFailures = append(req.RelatedFailures, relatedFailures...) },
@@ -261,6 +281,31 @@ Flags:
 	res, code := applyProposal(&req, opt)
 	printProposeResult(res, *format)
 	return code
+}
+
+// parseExclusionsJSON reads a typed exclusion set from a JSON array. It is only
+// called when the flag was given, so the result is always a DECLARED set:
+// "[]" declares that the ruling excludes nothing, and the flag's absence --
+// handled by the caller -- is what leaves the set unknown (#385).
+func parseExclusionsJSON(raw string) (*[]closureprotocol.Exclusion, error) {
+	out := []closureprotocol.Exclusion{}
+	dec := json.NewDecoder(strings.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&out); err != nil {
+		return nil, fmt.Errorf("--exclusions: expected a JSON array of {operation, mechanism, effects, targets}: %v", err)
+	}
+	return &out, nil
+}
+
+// flagWasSet reports whether the operator passed the named flag explicitly.
+func flagWasSet(fs *flag.FlagSet, name string) bool {
+	set := false
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == name {
+			set = true
+		}
+	})
+	return set
 }
 
 // readProposeJSON reads a ProposeRequest payload from a file or stdin ("-").

@@ -841,3 +841,9 @@ forbidden_fixes:
     related_invariants:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: A resolved, well-formed digest on a premise receipt proves the extractor read some content, not that the file still has that content. Freshness is decided only by maintenance's source verification (premise.source_digest_changed). Suppressing a question, or closing a claim, because a digest is pinned treats stale evidence as sufficient; the stale claim must be routed to refresh_extraction and reassessed.
+  - id: forbidden_fix.sensei.read_absent_ruling_exclusions_as_none
+    title: Treat absent authority-ruling exclusions as 'no exclusions', or encode exclusions in prose
+    summary: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).
+    related_invariants:
+      - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+    reason: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).

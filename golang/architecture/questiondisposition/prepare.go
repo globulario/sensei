@@ -57,6 +57,11 @@ type PrepareRequest struct {
 	EffectiveScopeDomain string
 	EffectiveScopeFiles  []string
 
+	// Exclusions are the ruling's typed carve-outs (globulario/sensei#385):
+	// nil = unknown (recorded, but never promotable), non-nil empty = the ruling
+	// declares that it excludes nothing.
+	Exclusions *[]closureprotocol.Exclusion
+
 	EvidenceRefs []string
 }
 
@@ -202,6 +207,12 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		EvidenceRefs:                         cleanSorted(req.EvidenceRefs),
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
+	}
+	if ex := closureprotocol.NormalizeExclusions(req.Exclusions); ex != nil {
+		rc.ExclusionsDeclared = true
+		if len(*ex) > 0 {
+			rc.Exclusions = *ex
+		}
 	}
 	if err := Validate(rc); err != nil {
 		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "%v", err)

@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 	"github.com/globulario/sensei/golang/architecture/tasksession"
@@ -146,6 +147,7 @@ type dispositionInput struct {
 	answerBytes                                                      []byte
 	scopeDomain                                                      string
 	scopeFiles, evidence                                             []string
+	exclusions                                                       *[]closureprotocol.Exclusion // nil = unknown (#385)
 }
 
 // prepareDisposition builds the pure candidate. It NEVER writes. It returns the
@@ -161,6 +163,7 @@ func (s *server) prepareDisposition(in dispositionInput) (*qd.DispositionCandida
 		QuestionID: in.questionID, Disposition: in.disposition, Reusability: in.reusability,
 		Rationale: in.rationale, AnswerID: in.answerID, AnswerBytes: in.answerBytes,
 		EffectiveScopeDomain: in.scopeDomain, EffectiveScopeFiles: in.scopeFiles, EvidenceRefs: in.evidence,
+		Exclusions: in.exclusions,
 	})
 	if err != nil {
 		return nil, ctx, b, refusalFromDispositionErr(err, ctx.ledgerHead)

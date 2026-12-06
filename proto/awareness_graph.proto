@@ -1496,6 +1496,26 @@ message EditCheckResponse {
 
 // ─── Propose (agent write path → review queue) ──────────────────────────────
 
+// AuthorityExclusion is one typed carve-out of a human authority ruling ("all X
+// except this"; globulario/sensei#385). Values are the closure-protocol
+// vocabularies, never prose: operation is an OperationKind (required),
+// mechanism an optional MechanismKind, effects are EffectKinds
+// (push | remote_publication | deploy | message | outward), targets are paths
+// or other concrete targets.
+message AuthorityExclusion {
+  string operation = 1;
+  string mechanism = 2;
+  repeated string effects = 3;
+  repeated string targets = 4;
+}
+
+// AuthorityExclusionSet wraps the exclusions so their PRESENCE is on the wire:
+// an unset set means the exclusions are UNKNOWN, a set with no items declares
+// that the ruling excludes nothing. Absent is never read as "no exclusions".
+message AuthorityExclusionSet {
+  repeated AuthorityExclusion items = 1;
+}
+
 // ProposeRequest mirrors the CLI's typed feedback payload. Field names match
 // the shared propose.Request so validation is identical across surfaces.
 message ProposeRequest {
@@ -1520,6 +1540,11 @@ message ProposeRequest {
   // is not admission — the two claims stay separate fields so the distinction
   // is enforceable at validation rather than advisory.
   repeated string survival_evidence = 17;
+  // authority_ruling references the human authority ruling this entry carries.
+  // When set, the entry stays unpromotable until `exclusions` is declared.
+  string authority_ruling = 18;
+  // exclusions are the ruling's typed carve-outs; unset = unknown.
+  AuthorityExclusionSet exclusions = 19;
 }
 
 enum ProposeStatus {
@@ -2077,6 +2102,9 @@ message ArchitectureDispositionInput {
   string effective_scope_domain = 12;
   repeated string effective_scope_files = 13;
   repeated string evidence_refs = 14;
+  // The ruling's typed exclusions; unset = unknown, which keeps a reusable
+  // answer unpromotable (globulario/sensei#385).
+  AuthorityExclusionSet exclusions = 15;
 }
 
 // ArchitectureDispositionCandidate is the PURE prepared candidate (writes

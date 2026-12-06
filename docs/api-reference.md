@@ -357,7 +357,20 @@ not promote candidate knowledge into active authority.
 `required_test`, `forbidden_fix`, `contract_unknown`), `id`, `title`,
 `description`, `severity`, `source_files[]`, `related_invariants[]`,
 `related_failures[]`, `required_tests[]`, `forbidden_fixes[]`, `evidence[]`,
-`repo`, `domain`, `contract`, `proposed_contract`, `revision_request`.
+`repo`, `domain`, `contract`, `proposed_contract`, `revision_request`,
+`authority_ruling`, `exclusions` (`AuthorityExclusionSet`).
+
+`authority_ruling` references the human authority ruling an entry carries, and
+`exclusions` holds that ruling's typed carve-outs ("all X except these";
+globulario/sensei#385). Each `AuthorityExclusion` has `operation` (a
+closure-protocol operation kind, required), optional `mechanism` (a mechanism
+kind), `effects[]` (`push` | `remote_publication` | `deploy` | `message` |
+`outward`, where `outward` means any effect outside the governed worktree) and
+`targets[]`. Presence is part of the contract: an **unset** `exclusions` means
+the exclusions are UNKNOWN, while a set with no items declares that the ruling
+excludes nothing. An entry whose ruling has unknown exclusions can be queued but
+can never become governed knowledge. Promotion refuses it, and it also refuses
+any proposal whose exclusions differ from the ruling's.
 
 **`ProposeResponse`**: `status`, `candidate_path`, `node_ids[]`,
 `validation_errors[]`, `note`, `generated_in_ms`.

@@ -2356,3 +2356,18 @@ failure_modes:
     evidence:
       - 'github.com/davecourtois/persona G0 task: 14 stale claims on persona/llm/anthropic_adapter.py, 30 self_evidenced skips, inspect and modify refused across 3 consecutive task sessions; premise digest 4fa0ca89 pinned, working-tree digest 754e90c6'
       - 'globulario/sensei#387: C1 red at cec8b234, green at 1cf2824a; C8 on an isolated copy: 16 stale blockers routed to refresh_extraction, 0 after re-extraction'
+  - id: failure.sensei.an_authority_ruling_exclusion_was_dropped_and_all_x_except_y_widened_to_all_x
+    title: An authority ruling's exclusion was dropped in transit and 'all X except Y' widened to 'all X'
+    severity: critical
+    description: Only positive scope (source_files) and prose could carry a human authority ruling. An exclusion had no typed slot, so a producer that turned the ruling into a proposal dropped it without error. Any absent field also read as 'no exclusions'.
+    protects:
+      files:
+        - golang/propose/propose.go
+        - golang/architecture/questionpromotion/promote.go
+    related_invariants:
+      - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+    required_tests:
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesRulingWithUnknownExclusions
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
+    evidence:
+      - 'Sensei Code ruling 156: the internal checkpoint publish was authorized with push, remote publication, deploy and messaging excluded. The staged contract_unknown proposal said only ''Authorize'' (#385).'

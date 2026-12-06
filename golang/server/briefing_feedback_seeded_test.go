@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/globulario/sensei/golang/architecture/briefingfeedback"
+	cp "github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 	qp "github.com/globulario/sensei/golang/architecture/questionpromotion"
@@ -72,6 +73,7 @@ func seedServerPromotionWithAnswer(t *testing.T, scopeFiles []string, answer str
 		QuestionID: qs[0].QuestionID, Disposition: qd.DispositionAnswered, Reusability: qd.ReusabilityReusableCandidate,
 		Rationale: answer, AnswerID: "answer.1", AnswerBytes: []byte(answer),
 		EffectiveScopeDomain: feedbackTestDomain, EffectiveScopeFiles: scopeFiles,
+		Exclusions: &[]cp.Exclusion{},
 	})
 	if err != nil {
 		t.Fatalf("disposition prepare: %v", err)
@@ -83,7 +85,8 @@ func seedServerPromotionWithAnswer(t *testing.T, scopeFiles []string, answer str
 		RepositoryRoot: r.Repo, TaskDirectory: r.TaskDir, RepositoryDomain: feedbackTestDomain, IdentityRoot: identity.Root(r.Repo),
 		QuestionDispositionReceiptDigestSHA256: cand.Receipt.ReceiptDigestSHA256,
 		Proposal: propose.Request{Kind: "invariant", ID: "invariant.promoted.x", Title: "Reload validates", Description: "x",
-			SourceFiles: scopeFiles, RelatedFailures: []string{"failure.x"}, Domain: feedbackTestDomain},
+			SourceFiles: scopeFiles, RelatedFailures: []string{"failure.x"}, Domain: feedbackTestDomain,
+			Exclusions: &[]cp.Exclusion{}},
 		EffectiveScopeDomain: feedbackTestDomain, EffectiveScopeFiles: scopeFiles,
 	})
 	if err != nil || res.Outcome != qp.OutcomeCommitted {

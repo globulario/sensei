@@ -7,6 +7,14 @@ type TaskTerminalStatus string
 type ActorKind string
 type OperationKind string
 type MechanismKind string
+
+// EffectKind names an outward effect an operation can have beyond the files it
+// touches. It exists only because no typed vocabulary in the protocol could name
+// one: OperationKind says what is done (execute), MechanismKind says through
+// what, and neither can say that the result left the governed worktree. The set
+// is deliberately minimal (globulario/sensei#385) and is consumed by typed
+// authority exclusions; it is not a general consequence taxonomy.
+type EffectKind string
 type EvidenceKind string
 type ReceiptStatus string
 type CertificationVerdict string
@@ -57,6 +65,20 @@ const (
 	MechanismTestRunner               MechanismKind = "test_runner"
 	MechanismRuntimeAdapter           MechanismKind = "runtime_adapter"
 	MechanismManualAuthorized         MechanismKind = "manual_authorized"
+
+	// EffectPush: commits leave the local repository for a remote.
+	EffectPush EffectKind = "push"
+	// EffectRemotePublication: an artifact, release, package or event is made
+	// visible outside the governed worktree.
+	EffectRemotePublication EffectKind = "remote_publication"
+	// EffectDeploy: a running environment is changed.
+	EffectDeploy EffectKind = "deploy"
+	// EffectMessage: a message is sent to a person or an external system.
+	EffectMessage EffectKind = "message"
+	// EffectOutward: ANY effect outside the governed worktree, including the
+	// four above and any not yet named. It exists so "and any other outward
+	// action" is representable without enumerating the unknown.
+	EffectOutward EffectKind = "outward"
 
 	EvidenceStatic    EvidenceKind = "static"
 	EvidenceTest      EvidenceKind = "test"
@@ -166,6 +188,9 @@ var (
 	MechanismKinds = []MechanismKind{
 		MechanismRepositoryEdit, MechanismOwnerRPC, MechanismGovernedWorkflow, MechanismMigrationRunner,
 		MechanismGeneratedArtifactRebuild, MechanismTestRunner, MechanismRuntimeAdapter, MechanismManualAuthorized,
+	}
+	EffectKinds = []EffectKind{
+		EffectPush, EffectRemotePublication, EffectDeploy, EffectMessage, EffectOutward,
 	}
 	EvidenceKinds = []EvidenceKind{
 		EvidenceStatic, EvidenceTest, EvidenceRuntime, EvidenceArtifact, EvidenceReview, EvidenceAuthority, EvidenceHybrid,

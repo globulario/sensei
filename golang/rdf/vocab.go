@@ -35,10 +35,13 @@ const (
 	// Phase B classes — added when importers were implemented.
 	// The Turtle ontology (ontology/awareness.ttl) should be updated to
 	// declare these as owl:Class entries.
-	ClassContract  = AwNS + "Contract"  // versioned authority or service contract
-	ClassDecision  = AwNS + "Decision"  // architecture decision record
-	ClassGuardrail = AwNS + "Guardrail" // operational guardrail
-	ClassPattern   = AwNS + "Pattern"   // design pattern (architectural intent)
+	ClassContract = AwNS + "Contract" // versioned authority or service contract
+	ClassDecision = AwNS + "Decision" // architecture decision record
+	// AuthorityExclusion is one typed carve-out of a human authority ruling
+	// (globulario/sensei#385).
+	ClassAuthorityExclusion = AwNS + "AuthorityExclusion"
+	ClassGuardrail          = AwNS + "Guardrail" // operational guardrail
+	ClassPattern            = AwNS + "Pattern"   // design pattern (architectural intent)
 	// ImplementationPattern is project-specific code recipe — distinct from
 	// the abstract design pattern above. v1 keeps these as separate top-level
 	// classes (no subClassOf relation) so existing Pattern queries are
@@ -425,8 +428,18 @@ const (
 	PropAdoptionBasis       = AwNS + "adoptionBasis"
 	PropCorroborationKind   = AwNS + "corroborationKind"
 	PropRevocationCondition = AwNS + "revocationCondition"
-	PropSupersededBy        = AwNS + "supersededBy"  // node -> replacement node IRI
-	PropConflictsWith       = AwNS + "conflictsWith" // node -> conflicting node IRI
+	// Human authority ruling carried by a governed node, and its typed
+	// exclusions (globulario/sensei#385). exclusionsDeclared is emitted only
+	// when the set was declared (possibly empty); its absence means UNKNOWN.
+	PropAuthorityRuling    = AwNS + "authorityRuling"
+	PropExclusionsDeclared = AwNS + "exclusionsDeclared"
+	PropHasExclusion       = AwNS + "hasExclusion"
+	PropExcludedOperation  = AwNS + "excludedOperation"
+	PropExcludedMechanism  = AwNS + "excludedMechanism"
+	PropExcludedEffect     = AwNS + "excludedEffect"
+	PropExcludedTarget     = AwNS + "excludedTarget"
+	PropSupersededBy       = AwNS + "supersededBy"  // node -> replacement node IRI
+	PropConflictsWith      = AwNS + "conflictsWith" // node -> conflicting node IRI
 
 	// Non-authoritative architecture claim properties. Statement fields are
 	// literals, never RDF predicates minted from user data.

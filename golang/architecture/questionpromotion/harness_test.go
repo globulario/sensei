@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/globulario/sensei/golang/architecture/admission"
+	cp "github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 	"github.com/globulario/sensei/golang/architecture/repograph"
@@ -65,12 +66,15 @@ type promotable struct {
 }
 
 // proposedInvariant is the governed record a promotion realizes from the answer.
+// It declares that the ruling excludes nothing (#385: absent would be unknown,
+// and unknown is unpromotable).
 func proposedInvariant() propose.Request {
 	return propose.Request{
 		Kind: "invariant", ID: "invariant.promoted.reload_validates",
 		Title: "Reload validates before serving", Description: "promoted from an accepted architect answer",
 		SourceFiles: []string{"golang/server/reload.go"}, RelatedFailures: []string{"failure.x"},
-		Domain: testDomain,
+		Domain:     testDomain,
+		Exclusions: &[]cp.Exclusion{},
 	}
 }
 
@@ -82,6 +86,13 @@ func seedPromotable(t *testing.T) promotable {
 }
 
 func seedDispositionOnly(t *testing.T, disp qd.Disposition, reuse qd.Reusability) promotable {
+	t.Helper()
+	return seedDisposition(t, disp, reuse, &[]cp.Exclusion{})
+}
+
+// seedDisposition records a disposition whose ruling declares exactly the given
+// exclusions (nil = unknown).
+func seedDisposition(t *testing.T, disp qd.Disposition, reuse qd.Reusability, exclusions *[]cp.Exclusion) promotable {
 	t.Helper()
 	r, err := resulttestkit.Seed(t.TempDir(), resulttestkit.Options{
 		Direction:   "evolve",
@@ -122,6 +133,7 @@ func seedDispositionOnly(t *testing.T, disp qd.Disposition, reuse qd.Reusability
 		TaskDirectory: r.TaskDir, RepositoryRoot: r.Repo, IdentityRoot: identity.Root(r.Repo),
 		QuestionID: questions[0].QuestionID, Disposition: disp, Reusability: reuse,
 		Rationale: "the intended basis is X", AnswerID: "answer.1", AnswerBytes: []byte("the intended basis is X"),
+		Exclusions: exclusions,
 	})
 	if err != nil {
 		t.Fatalf("disposition prepare: %v", err)

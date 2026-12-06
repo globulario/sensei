@@ -59,6 +59,7 @@ func runPromoteAnswer(args []string) int {
 	fs.Var(&requiredTests, "required-test", "required test ref (repeatable)")
 	fs.StringVar(&scopeDomain, "scope-domain", "", "bounded effective scope domain (may not broaden the disposition)")
 	fs.Var(&scopeFiles, "scope-file", "bounded effective scope file (repeatable)")
+	exclusions := fs.String("exclusions", "", "the ruling's typed exclusions as a JSON array, carried verbatim into the promoted record; must equal the disposition's ('[]' when it declares none)")
 	fs.StringVar(&format, "format", "text", "output format: text | json | yaml")
 	if err := fs.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -113,6 +114,14 @@ func runPromoteAnswer(args []string) int {
 			proposal.RequiredTests = append(proposal.RequiredTests, requiredTests...)
 		}
 	})
+	if flagWasSet(fs, "exclusions") {
+		ex, xerr := parseExclusionsJSON(*exclusions)
+		if xerr != nil {
+			fmt.Fprintln(os.Stderr, "promote-answer:", xerr)
+			return 2
+		}
+		proposal.Exclusions = ex
+	}
 	if strings.TrimSpace(proposal.Domain) == "" {
 		proposal.Domain = domain
 	}

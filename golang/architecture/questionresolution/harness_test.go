@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/globulario/sensei/golang/architecture/admission"
+	cp "github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	"github.com/globulario/sensei/golang/architecture/ledger"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
@@ -129,7 +130,8 @@ func proposedInvariant() propose.Request {
 		Kind: "invariant", ID: "invariant.promoted.reload_validates",
 		Title: "Reload validates before serving", Description: "promoted from an accepted architect answer",
 		SourceFiles: []string{"golang/server/reload.go"}, RelatedFailures: []string{"failure.x"},
-		Domain: testDomain,
+		Domain:     testDomain,
+		Exclusions: &[]cp.Exclusion{},
 	}
 }
 
@@ -141,6 +143,8 @@ func (w world) dispose2(t *testing.T, questionID string, disp qd.Disposition, re
 		TaskDirectory: w.TaskDir, RepositoryRoot: w.Repo, IdentityRoot: w.IdentityRoot,
 		QuestionID: questionID, Disposition: disp, Reusability: reuse,
 		Rationale: "the intended basis is " + salt,
+		// The ruling declares it excludes nothing (#385: unknown is unpromotable).
+		Exclusions: &[]cp.Exclusion{},
 	}
 	if disp == qd.DispositionAnswered {
 		req.AnswerID = "answer." + shortID(questionID) + salt

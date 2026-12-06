@@ -113,6 +113,8 @@ func (w world) dispose(t *testing.T, questionID string, disp qd.Disposition, reu
 		TaskDirectory: w.TaskDir, RepositoryRoot: w.Repo, IdentityRoot: w.IdentityRoot,
 		QuestionID: questionID, Disposition: disp, Reusability: reuse,
 		Rationale: "the intended basis is " + salt,
+		// The ruling declares it excludes nothing (#385: unknown is unpromotable).
+		Exclusions: &[]closureprotocol.Exclusion{},
 	}
 	if disp == qd.DispositionAnswered {
 		req.AnswerID = "answer." + salt
@@ -147,7 +149,8 @@ func proposedInvariant() propose.Request {
 		Kind: "invariant", ID: "invariant.promoted.reload_validates",
 		Title: "Reload validates before serving", Description: "promoted from an accepted architect answer",
 		SourceFiles: []string{"golang/server/reload.go"}, RelatedFailures: []string{"failure.x"},
-		Domain: testDomain,
+		Domain:     testDomain,
+		Exclusions: &[]closureprotocol.Exclusion{},
 	}
 }
 
