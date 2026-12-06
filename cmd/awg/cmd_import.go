@@ -288,8 +288,8 @@ Flags:
 	// 5) Load the domain-scoped slice, or print the command to do it.
 	if strings.TrimSpace(*storeURL) == "" {
 		fmt.Fprintln(os.Stderr, "\n== [5/5] load: no --store-url given; run this against your store ==")
-		fmt.Fprintf(os.Stderr, "  sensei build --input %s --input %s --input %s --repo %s --store-url <url>\n",
-			awarenessDir, generatedDir, projectDir, dom)
+		fmt.Fprintf(os.Stderr, "  sensei build --input %s --input %s --input %s --repo-root %s --repo %s --store-url <url>\n",
+			awarenessDir, generatedDir, projectDir, checkout, dom)
 		fmt.Fprintln(os.Stderr, "  (fresh store? seed once with `sensei build --all` first.)")
 	} else {
 		fmt.Fprintln(os.Stderr, "\n== [5/5] load domain-scoped slice ==")
@@ -314,7 +314,9 @@ Flags:
 		if note := droppedInputsNotice(droppedInputs, allowedRoots); note != "" {
 			fmt.Fprintln(os.Stderr, note)
 		}
-		ba := []string{"--repo", dom, "--store-url", *storeURL}
+		// --repo-root: the live store records provenance relative to the imported
+		// repository, never as this host's checkout path (#407).
+		ba := []string{"--repo", dom, "--store-url", *storeURL, "--repo-root", checkout}
 		for _, in := range publishInputs {
 			ba = append(ba, "--input", in)
 		}

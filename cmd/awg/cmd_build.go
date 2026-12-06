@@ -62,6 +62,7 @@ func runBuild(args []string) int {
 	sourceSet := fs.String("source-set", "", "default source-set namespace for untagged nodes, e.g. pilot/cli")
 	domainRegistry := fs.String("domain-registry", "", "domain registry binding each domain to its source repository (default: ~/.sensei/domains.yaml)")
 	admissionSource := fs.String("admission-source", "", "additional independent authority allowed to bind this domain to its repository when the registry has no entry: github-actions (uses the runner-injected GITHUB_REPOSITORY attestation, which can admit only the repository it runs for). NOT a bypass — identity is still proven and a dirty corpus is still refused.")
+	repoRootFlag := fs.String("repo-root", "", "repository root every --input must lie inside; provenance (authoredIn) is then recorded relative to it instead of as a host path, and closure accepts exactly that form. Without it, provenance is recorded as the inputs are given (unchanged).")
 	all := fs.Bool("all", false, "replace the ENTIRE store (all domains) with this build — destructive whole-graph load. Required for a full/cold-start build when --repo is not given.")
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, `Usage: sensei build [flags]
@@ -125,6 +126,19 @@ Flags:
 		if len(inputDirs) == 0 {
 			inputDirs = []string{"docs/awareness"}
 		}
+	}
+	// REPOSITORY-RELATIVE PROVENANCE, only when asked for (#407). Refused here,
+	// before anything is compiled or written: an input outside the root would
+	// keep a host path while closure accepts only the relative form, so the
+	// publication could never prove itself.
+	var repoRoot string
+	if strings.TrimSpace(*repoRootFlag) != "" {
+		root, absInputs, err := confineInputsToRepoRoot(*repoRootFlag, inputDirs)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "sensei build: %v\n", err)
+			return 2
+		}
+		repoRoot, inputDirs = root, absInputs
 	}
 	// ENDPOINT CUSTODY — before compiling, before touching the store.
 	//
@@ -216,7 +230,11 @@ Flags:
 	// world, and one set.
 	sourceWitness := publication.InspectCompiledSources(inputDirs)
 
-	rawProjectNT, _, consumed, err := compileAwarenessInputs(inputDirs, strings.TrimSpace(*repositoryIdentity), strings.TrimSpace(*repo), nodeKind.String(), strings.TrimSpace(*sourceSet), *strict)
+	var stripPrefixes []string
+	if repoRoot != "" {
+		stripPrefixes = []string{repoRoot}
+	}
+	rawProjectNT, _, consumed, err := compileAwarenessInputsRelativeTo(inputDirs, stripPrefixes, strings.TrimSpace(*repositoryIdentity), strings.TrimSpace(*repo), nodeKind.String(), strings.TrimSpace(*sourceSet), *strict)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "sensei build: %v\n", err)
 		return 1
@@ -227,7 +245,7 @@ Flags:
 	// finalize) so a managed-governance requirement or the global marker never
 	// gates a single-domain refresh. --output and --all fall through below.
 	if strings.TrimSpace(*repo) != "" && *output == "" {
-		return runScopedRepoUpdate(strings.TrimSpace(*repo), inputDirs, rawProjectNT, sourceWitness, consumed, *storeURL,
+		return runScopedRepoUpdate(strings.TrimSpace(*repo), inputDirs, repoRoot, rawProjectNT, sourceWitness, consumed, *storeURL,
 			strings.TrimSpace(*graphMarkerFile), strings.TrimSpace(*graphTransactionFile), *svcRepoFlag, *agRepoFlag,
 			registry, flagPassed(fs, "store-url"))
 	}
@@ -372,7 +390,7 @@ Flags:
 	//
 	// Written after the marker so a crash between the two leaves the store
 	// unproven (fail-closed) rather than falsely vouched for.
-	allReport := buildClosureReport(*repo, inputDirs, markerPath, marker, ntBytes)
+	allReport := buildClosureReport(*repo, inputDirs, repoRoot, markerPath, marker, ntBytes)
 	if rep := allReport; rep != nil {
 		if err := rep.Write(markerPath); err != nil {
 			fmt.Fprintf(os.Stderr, "sensei build: publish closure report: %v\n", err)
@@ -427,7 +445,7 @@ Flags:
 // Returns nil only when the inputs needed to judge closure are unavailable, in
 // which case NO report is written — and the server treats a missing report as
 // UNPROVEN. Silence here is fail-closed, never fail-open.
-func buildClosureReport(domain string, inputDirs []string, markerPath string, marker seedmeta.Marker, ntBytes []byte) *closure.Report {
+func buildClosureReport(domain string, inputDirs []string, repoRoot string, markerPath string, marker seedmeta.Marker, ntBytes []byte) *closure.Report {
 	// Judge closure against the FIRST awareness input — the corpus this build
 	// claims to publish. Using the actual input (not a hardcoded path) is the
 	// point: a build launched from the wrong directory then produces a report
@@ -435,6 +453,9 @@ func buildClosureReport(domain string, inputDirs []string, markerPath string, ma
 	// becomes visible instead of invisible.
 	if len(inputDirs) == 0 {
 		return nil
+	}
+	if repoRoot != "" {
+		return buildRepoRootClosureReport(domain, inputDirs, repoRoot, marker, ntBytes)
 	}
 	// Certified roots in BOTH forms.
 	//
@@ -485,6 +506,82 @@ func buildClosureReport(domain string, inputDirs []string, markerPath string, ma
 	}
 	c := closure.ComputeClosureRoots(roots, expected, excluded, subs)
 	return closure.NewReport(domain, marker.Digest, int(marker.TripleCount), &c)
+}
+
+// buildRepoRootClosureReport is buildClosureReport for a --repo-root build.
+//
+// That build records provenance relative to the repository root and in no
+// other form, so closure certifies exactly that form: each input expressed
+// relative to the root. The absolute, cwd-relative and as-given forms the
+// default mode accepts are NOT accepted here; an absolute path in a
+// repository-relative publication is foreign provenance, not the same corpus
+// spelled differently. Identities are still read from the corpus on disk.
+func buildRepoRootClosureReport(domain string, inputDirs []string, repoRoot string, marker seedmeta.Marker, ntBytes []byte) *closure.Report {
+	roots := make([]string, 0, len(inputDirs))
+	for _, d := range inputDirs {
+		abs, aerr := filepath.Abs(d)
+		if aerr != nil {
+			return nil
+		}
+		rel, rerr := filepath.Rel(repoRoot, abs)
+		if rerr != nil || !isStrictlyInside(rel) {
+			return nil
+		}
+		roots = append(roots, rel)
+	}
+	corpus, aerr := filepath.Abs(inputDirs[0])
+	if aerr != nil {
+		return nil
+	}
+	if info, serr := os.Stat(corpus); serr != nil || !info.IsDir() {
+		return nil
+	}
+	expected, excluded, eerr := expectedIdentities(corpus)
+	if eerr != nil {
+		return nil
+	}
+	subs, perr := closure.ParseSubjects(bytes.NewReader(ntBytes))
+	if perr != nil {
+		return nil
+	}
+	c := closure.ComputeClosureRoots(roots, expected, excluded, subs)
+	return closure.NewReport(domain, marker.Digest, int(marker.TripleCount), &c)
+}
+
+// confineInputsToRepoRoot resolves --repo-root and requires every input to be
+// strictly inside it. It returns the absolute root and the inputs as absolute
+// paths, the form the compiler strips the root from.
+//
+// An input may not BE the root: its files would be recorded relative to a
+// corpus root of ".", which no closure root can name.
+func confineInputsToRepoRoot(repoRoot string, inputDirs []string) (string, []string, error) {
+	root, err := filepath.Abs(strings.TrimSpace(repoRoot))
+	if err != nil {
+		return "", nil, fmt.Errorf("--repo-root %s: %w", repoRoot, err)
+	}
+	if info, serr := os.Stat(root); serr != nil || !info.IsDir() {
+		return "", nil, fmt.Errorf("--repo-root %s is not a directory", root)
+	}
+	out := make([]string, 0, len(inputDirs))
+	for _, d := range inputDirs {
+		abs, aerr := filepath.Abs(d)
+		if aerr != nil {
+			return "", nil, fmt.Errorf("--input %s: %w", d, aerr)
+		}
+		rel, rerr := filepath.Rel(root, abs)
+		if rerr != nil || !isStrictlyInside(rel) {
+			return "", nil, fmt.Errorf("--input %s is not strictly inside --repo-root %s; refusing to record its provenance relative to a repository it is not in", abs, root)
+		}
+		out = append(out, abs)
+	}
+	return root, out, nil
+}
+
+// isStrictlyInside reports whether a filepath.Rel result names a path below its
+// base: neither the base itself nor anything outside it.
+func isStrictlyInside(rel string) bool {
+	return rel != "." && rel != ".." && !filepath.IsAbs(rel) &&
+		!strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func normalizeStoreURL(raw string) (string, error) {
@@ -589,7 +686,7 @@ func queryEndpointPath(p string) string {
 // N-Triples into an isolated staging graph, then one SPARQL control transaction
 // swaps that graph into the default graph. Raw RDF bytes are never embedded in
 // SPARQL text.
-func runScopedRepoUpdate(domain string, inputDirs []string, rawProjectNT []byte, sourceWitness publication.SourceWitness, consumed []publication.ConsumedFile, storeURLFlag, graphMarkerFile, graphTransactionFile, svcRepoFlag, agRepoFlag string, registry domainRegistrySelection, storeURLOverridden bool) int {
+func runScopedRepoUpdate(domain string, inputDirs []string, repoRoot string, rawProjectNT []byte, sourceWitness publication.SourceWitness, consumed []publication.ConsumedFile, storeURLFlag, graphMarkerFile, graphTransactionFile, svcRepoFlag, agRepoFlag string, registry domainRegistrySelection, storeURLOverridden bool) int {
 	ctx, cancel := context.WithTimeout(context.Background(), 180*time.Second)
 	defer cancel()
 
@@ -853,7 +950,7 @@ func runScopedRepoUpdate(domain string, inputDirs []string, rawProjectNT []byte,
 	// launched from the wrong working directory produces a report whose
 	// certified_source_root names that wrong directory — and the server, which
 	// refuses authority without a proven report, declines to vouch for it.
-	builtReport := buildClosureReport(domain, inputDirs, markerPath, marker, sliceNT)
+	builtReport := buildClosureReport(domain, inputDirs, repoRoot, markerPath, marker, sliceNT)
 	if builtReport != nil {
 		if err := builtReport.Write(markerPath); err != nil {
 			fmt.Fprintf(os.Stderr, "sensei build: publish closure report: %v\n", err)

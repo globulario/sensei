@@ -2462,6 +2462,26 @@ failure_modes:
       - 'globulario/sensei#404: the adjudicate-answer refusal is path-based; a dialogue adjudicated outside a task and copied back carried accepted_for_question with no disposition receipt'
       - TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt and TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner failed before the fix (accepted_for_question honoured); TestGovernedFoldNeverLeavesAPartialAdjudication failed (question resolved by a failed fold)
     contract: In a task, an adjudicated answer status (accepted_for_question, rejected, superseded) counts only when an uncontested governed question-disposition decision names that exact answer id and statement digest; any other is read as recorded and named as an adjudication obligation through disposition-question. Offline dialogue evaluation is unchanged.
+  - id: failure.import_store_url_publishes_absolute_host_authoredin_to_the_l
+    title: Import store-url publishes absolute host authoredIn to the live store
+    severity: high
+    description: 'sensei import --store-url invoked runBuild with absolute --input directories and build compiled without StripPathPrefixes, so every authoredIn triple loaded into the live store named the host checkout (/tmp/..., /mnt/...). The .sensei/project graph was fixed in #400; the shared build publication path still had no repository-relative mode, and its closure check deliberately accepted absolute provenance for absolute inputs.'
+    protects:
+      files:
+        - cmd/awg/cmd_build.go
+        - cmd/awg/cmd_import.go
+    required_tests:
+      - cmd/awg/build_repo_root_test.go:TestImportStoreURLPublishesOnlyRepositoryRelativeAuthoredIn
+      - cmd/awg/build_repo_root_test.go:TestBuildRepoRootPublishesRelativeProvenanceAndProvesClosure
+      - cmd/awg/build_repo_root_test.go:TestRepoRootClosureRefusesAbsoluteProvenance
+      - cmd/awg/build_repo_root_test.go:TestBuildRepoRootRefusesAnInputOutsideTheRoot
+      - cmd/awg/build_repo_root_test.go:TestBuildWithoutRepoRootIsByteIdenticalForAbsoluteInputs
+    forbidden_fix:
+      - accept both absolute and repository-relative provenance in a --repo-root closure report
+    evidence:
+      - 'globulario/sensei#407: TestImportStoreURLPublishesOnlyRepositoryRelativeAuthoredIn failed before the fix because the published slice named the host checkout /tmp/TestImport.../001'
+      - 'sensei build --input <abs>/docs/awareness --output: origin/main and the fixed binary both produce sha256 e1911fd9a78c... (identical, 7364 host-path occurrences); with --repo-root the output has 0'
+    contract: A publication built with sensei build --repo-root <dir> records every authoredIn relative to <dir>, refuses any input not strictly inside <dir>, and its closure report accepts exactly that relative form; import --store-url passes the imported checkout as --repo-root. A build without --repo-root is byte-identical to before.
   - id: failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
     title: Refresh re-stamps unchanged machine-adopted intents with the new HEAD
     severity: high
