@@ -89,12 +89,17 @@ func changePlanFromScope(req TaskRequest) closureprotocol.ChangePlan {
 	var ops []closureprotocol.ChangeOperation
 	risk := normalizeChangeRisk(req.RiskClass)
 	for i, f := range req.Scope.Files {
-		if f.Operation != admission.OperationModify {
+		kind := closureprotocol.OperationModify
+		switch f.Operation {
+		case admission.OperationModify:
+		case admission.OperationCreate:
+			kind = closureprotocol.OperationCreate
+		default:
 			continue
 		}
 		ops = append(ops, closureprotocol.ChangeOperation{
 			OperationID:       fmt.Sprintf("op.%d", i),
-			Kind:              closureprotocol.OperationModify,
+			Kind:              kind,
 			TargetKind:        "source_file",
 			Target:            f.Path,
 			SelectedMechanism: closureprotocol.MechanismRepositoryEdit,

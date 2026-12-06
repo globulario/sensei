@@ -2356,3 +2356,16 @@ failure_modes:
     evidence:
       - 'github.com/davecourtois/persona G0 task: 14 stale claims on persona/llm/anthropic_adapter.py, 30 self_evidenced skips, inspect and modify refused across 3 consecutive task sessions; premise digest 4fa0ca89 pinned, working-tree digest 754e90c6'
       - 'globulario/sensei#387: C1 red at cec8b234, green at 1cf2824a; C8 on an isolated copy: 16 stale blockers routed to refresh_extraction, 0 after re-extraction'
+  - id: failure.a_task_that_must_create_a_file_cannot_declare_it_so_one_non
+    title: A task that must create a file cannot declare it, so one non-cause raises three blockers
+    protects:
+      files:
+        - golang/architecture/admission/admission.go
+        - golang/architecture/closure/model.go
+        - golang/architecture/tasksession/session.go
+    related_invariants:
+      - awareness.task_claim_scoping_is_task_local_and_explainable
+    required_tests:
+      - golang/architecture/admission/admission_test.go:TestCreateIsAdmittedAndVerifiedAsNewFile
+    evidence:
+      - 'PERSONA R-AGENCY-01 G0 task.feature.693979028441: 3 of 6 blockers came from the not-yet-created tests/test_agency_g0.py declared as modify (file_missing, file_unrepresented, scope_unrepresented); globulario/sensei#394'

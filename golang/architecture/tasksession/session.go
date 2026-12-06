@@ -1068,19 +1068,22 @@ func validatePrepareOptions(opts PrepareOptions) error {
 		if strings.ContainsAny(f.Path, "*?[") {
 			errs = append(errs, "directory wildcards are not supported")
 		}
-		if f.Operation != admission.OperationRead && f.Operation != admission.OperationModify {
-			errs = append(errs, "file operation must be read or modify")
+		if f.Operation != admission.OperationRead && f.Operation != admission.OperationCreate && f.Operation != admission.OperationModify {
+			errs = append(errs, "file operation must be read, create, or modify")
+		}
+		if f.Operation == admission.OperationCreate && admission.CreateTargetIsAwarenessSource(f.Path) {
+			errs = append(errs, "create cannot introduce a canonical awareness or intent source (use sensei propose): "+f.Path)
 		}
 		if prev, ok := seen[f.Path]; ok && prev != f.Operation {
 			errs = append(errs, "file path has conflicting operations: "+f.Path)
 		}
 		seen[f.Path] = f.Operation
-		if f.Operation == admission.OperationModify {
+		if f.Operation == admission.OperationModify || f.Operation == admission.OperationCreate {
 			modifies++
 		}
 	}
 	if opts.Mode == admission.ModeModify && modifies == 0 {
-		errs = append(errs, "modify mode requires at least one modify file")
+		errs = append(errs, "modify mode requires at least one create or modify file")
 	}
 	if len(errs) > 0 {
 		return errors.New(strings.Join(errs, "; "))
@@ -1203,8 +1206,12 @@ func marshalGraphInputSnapshot(opts PrepareOptions) ([]byte, map[string][]byte, 
 
 func closureRequestFromTask(req TaskRequest, awarenessMutation *closure.AwarenessMutationBinding) closure.Request {
 	files := make([]string, 0, len(req.Scope.Files))
+	var creates []string
 	for _, f := range req.Scope.Files {
 		files = append(files, f.Path)
+		if f.Operation == admission.OperationCreate {
+			creates = append(creates, f.Path)
+		}
 	}
 	access := closure.AccessRead
 	if req.Mode == admission.ModeModify {
@@ -1221,6 +1228,7 @@ func closureRequestFromTask(req TaskRequest, awarenessMutation *closure.Awarenes
 			AccessMode:           access,
 			DirectionRequirement: req.DirectionRequirement,
 			Files:                files,
+			CreateFiles:          creates,
 		},
 		AwarenessMutation: awarenessMutation,
 		RequestedBy:       req.RequestedBy,
@@ -1863,7 +1871,7 @@ func normalizeSession(s Session) Session {
 func outsideModifyDigest(repoRoot string, files []FileOperation) (string, error) {
 	excluded := map[string]bool{}
 	for _, file := range files {
-		if file.Operation == admission.OperationModify {
+		if file.Operation == admission.OperationModify || file.Operation == admission.OperationCreate {
 			excluded[filepath.ToSlash(filepath.Clean(file.Path))] = true
 		}
 	}

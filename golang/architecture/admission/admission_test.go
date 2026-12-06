@@ -201,10 +201,22 @@ func TestUnknownAdmissionPolicyRejected(t *testing.T) {
 	}
 }
 
-func TestStrictPolicySupportsReadAndModifyOnly(t *testing.T) {
+func TestStrictPolicyV1SupportsReadAndModifyOnly(t *testing.T) {
+	p, ok := PolicyByID(PolicyStrictV1ID)
+	if !ok {
+		t.Fatal("missing strict v1 policy")
+	}
+	if got := strings.Join(p.SupportedOperations, ","); got != "read,modify" {
+		t.Fatalf("v1 must keep its recorded meaning, got supported operations: %s", got)
+	}
+}
+
+func TestStrictPolicyV2AddsCreateOnly(t *testing.T) {
 	p := mustPolicy(t)
-	got := strings.Join(p.SupportedOperations, ",")
-	if got != "read,modify" {
+	if p.ID != "admission.strict.v2" {
+		t.Fatalf("default strict policy = %s, want admission.strict.v2", p.ID)
+	}
+	if got := strings.Join(p.SupportedOperations, ","); got != "read,create,modify" {
 		t.Fatalf("unexpected supported operations: %s", got)
 	}
 }
@@ -797,4 +809,84 @@ func hasReason(reasons []Reason, code string) bool {
 		}
 	}
 	return false
+}
+
+// globulario/sensei#394: create admits a new file at an exact declared path
+// that closure bound as a creation; verification still refuses anything else.
+func createFixture() (Request, Bundle) {
+	req := testRequest()
+	req.Scope.Files = []FileOperation{{Path: "a.go", Operation: OperationModify}, {Path: "new_test.go", Operation: OperationCreate}}
+	b := testBundle(closure.VerdictClosed, convergence.StatusClosed, nil)
+	b.ClosureAfter.Request.Scope.Files = []string{"a.go", "new_test.go"}
+	b.ClosureAfter.Request.Scope.CreateFiles = []string{"new_test.go"}
+	b.ClosureAfter.ScopeReceipt.CreateFiles = []string{"new_test.go"}
+	return req, b
+}
+
+func TestCreateIsAdmittedAndVerifiedAsNewFile(t *testing.T) {
+	req, b := createFixture()
+	d := evaluateFixture(t, req, b)
+	if d.MutationCapability != CapabilityAdmitted {
+		t.Fatalf("declared creation should be admitted, got %s: %+v", d.MutationCapability, d.Reasons)
+	}
+	if len(d.Envelope.CreatePaths) != 1 || d.Envelope.CreatePaths[0] != "new_test.go" {
+		t.Fatalf("envelope must carry the create path, got %+v", d.Envelope)
+	}
+	for _, ct := range []string{ChangeUntracked, ChangeAdded} {
+		if v := envelopeViolations(d, []ChangeReceipt{{Path: "new_test.go", ChangeType: ct}, {Path: "a.go", ChangeType: ChangeModified}}); len(v) != 0 {
+			t.Fatalf("%s new file should comply, got %+v", ct, v)
+		}
+	}
+	if v := envelopeViolations(d, []ChangeReceipt{{Path: "new_test.go", ChangeType: ChangeModified}}); len(v) != 1 {
+		t.Fatalf("a modified file at a create path was not admitted, got %+v", v)
+	}
+	if v := envelopeViolations(d, []ChangeReceipt{{Path: "other_test.go", ChangeType: ChangeUntracked}}); len(v) != 1 || v[0].Code != VerifyUntrackedFile {
+		t.Fatalf("creation outside the envelope must stay a violation, got %+v", v)
+	}
+}
+
+func TestCreateNotBoundByClosureIsRefused(t *testing.T) {
+	req, b := createFixture()
+	b.ClosureAfter.ScopeReceipt.CreateFiles = nil
+	d := evaluateFixture(t, req, b)
+	if d.MutationCapability != CapabilityRefused || !hasReason(d.Reasons, ReasonScopeOutsideClosedScope) {
+		t.Fatalf("an undeclared creation must be refused, got %s: %+v", d.MutationCapability, d.Reasons)
+	}
+}
+
+func TestCreateOfExistingFileIsRefused(t *testing.T) {
+	req, b := createFixture()
+	req.Scope.Files = []FileOperation{{Path: "a.go", Operation: OperationCreate}}
+	b.ClosureAfter.ScopeReceipt.CreateFiles = []string{"a.go"}
+	d := evaluateFixture(t, req, b)
+	if d.MutationCapability != CapabilityRefused || !hasReason(d.Reasons, ReasonScopeCreateTargetExists) {
+		t.Fatalf("creating an existing file must be refused, got %s: %+v", d.MutationCapability, d.Reasons)
+	}
+}
+
+func TestPolicyV1StillRefusesCreate(t *testing.T) {
+	req, b := createFixture()
+	req, err := NormalizeRequest(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	v1, ok := PolicyByID(PolicyStrictV1ID)
+	if !ok {
+		t.Fatal("v1 policy must remain available")
+	}
+	d, err := EvaluateLoaded(v1, req, b, closure.GraphIndex{}, nil, tempRepoFile(t, "a.go"), testRevision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.MutationCapability != CapabilityRefused || !hasReason(d.Reasons, ReasonOperationUnsupported) {
+		t.Fatalf("v1 must keep refusing create, got %s: %+v", d.MutationCapability, d.Reasons)
+	}
+}
+
+func TestCreateOfAwarenessSourceIsRejected(t *testing.T) {
+	req := testRequest()
+	req.Scope.Files = []FileOperation{{Path: "docs/awareness/new_invariants.yaml", Operation: OperationCreate}}
+	if err := ValidateRequest(req); err == nil || !strings.Contains(err.Error(), "canonical awareness") {
+		t.Fatalf("creating a canonical awareness source must be rejected, got %v", err)
+	}
 }

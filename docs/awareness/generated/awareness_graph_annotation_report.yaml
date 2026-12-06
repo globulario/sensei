@@ -1,7 +1,7 @@
-scanned_files: 1853
+scanned_files: 1854
 annotated_symbols: 18
 imported_annotations: 51
-discovered_tests: 6000
+discovered_tests: 6012
 missing_namespace:
   []
 unknown_namespace:

@@ -127,6 +127,10 @@ type Scope struct {
 	DirectionRequirement string   `json:"direction_requirement" yaml:"direction_requirement"`
 	DomainWide           bool     `json:"domain_wide,omitempty" yaml:"domain_wide,omitempty"`
 	Files                []string `json:"files,omitempty" yaml:"files,omitempty"`
+	// CreateFiles names the subset of Files the task will create. A file to be
+	// created cannot exist yet nor be represented in the graph, so it is bound
+	// by declaration instead (globulario/sensei#394); it must NOT exist.
+	CreateFiles          []string `json:"create_files,omitempty" yaml:"create_files,omitempty"`
 	Symbols              []string `json:"symbols,omitempty" yaml:"symbols,omitempty"`
 	Components           []string `json:"components,omitempty" yaml:"components,omitempty"`
 	ClaimIDs             []string `json:"claim_ids,omitempty" yaml:"claim_ids,omitempty"`
@@ -184,6 +188,7 @@ type Report struct {
 
 type ScopeReceipt struct {
 	Files               []string                    `json:"files,omitempty" yaml:"files,omitempty"`
+	CreateFiles         []string                    `json:"create_files,omitempty" yaml:"create_files,omitempty"`
 	RepresentedFiles    []FileRepresentationReceipt `json:"represented_files,omitempty" yaml:"represented_files,omitempty"`
 	Symbols             []string                    `json:"symbols,omitempty" yaml:"symbols,omitempty"`
 	Components          []string                    `json:"components,omitempty" yaml:"components,omitempty"`
@@ -432,6 +437,7 @@ func NormalizeRequest(in Request) (Request, error) {
 	req.Scope.AccessMode = strings.TrimSpace(req.Scope.AccessMode)
 	req.Scope.DirectionRequirement = strings.TrimSpace(req.Scope.DirectionRequirement)
 	if duplicateNormalizedPaths(req.Scope.Files) ||
+		duplicateNormalizedPaths(req.Scope.CreateFiles) ||
 		duplicateNormalized(req.Scope.Symbols) ||
 		duplicateNormalized(req.Scope.Components) ||
 		duplicateNormalized(req.Scope.ClaimIDs) ||
@@ -440,6 +446,7 @@ func NormalizeRequest(in Request) (Request, error) {
 		return Request{}, errors.New("scope anchors must not duplicate after normalization")
 	}
 	req.Scope.Files = cleanPathList(req.Scope.Files)
+	req.Scope.CreateFiles = cleanPathList(req.Scope.CreateFiles)
 	req.Scope.Symbols = cleanList(req.Scope.Symbols)
 	req.Scope.Components = cleanList(req.Scope.Components)
 	req.Scope.ClaimIDs = cleanList(req.Scope.ClaimIDs)
@@ -507,6 +514,12 @@ func ValidateRequest(req Request) error {
 	for _, f := range req.Scope.Files {
 		if filepath.IsAbs(f) || f == ".." || strings.HasPrefix(f, "../") || strings.Contains(f, "/../") {
 			errs = append(errs, "scope file path must be repository-relative and non-escaping")
+			break
+		}
+	}
+	for _, f := range req.Scope.CreateFiles {
+		if !contains(req.Scope.Files, f) {
+			errs = append(errs, "scope create_files must be a subset of files")
 			break
 		}
 	}
@@ -1531,6 +1544,16 @@ func (b *assessmentBuilder) evalStructural() {
 		b.addUncertifiable(DimensionStructural, "closure.input.repository_checkout_missing", "repository checkout was not supplied", "provide_input")
 	}
 	for _, f := range req.Scope.Files {
+		if contains(req.Scope.CreateFiles, f) {
+			// A declared creation is bound by the declaration, not by prior
+			// representation; what must hold instead is that it is new.
+			if b.ctx.RepositoryRoot != "" {
+				if _, err := os.Lstat(filepath.Join(b.ctx.RepositoryRoot, filepath.FromSlash(f))); err == nil {
+					b.addOpen(DimensionStructural, "high", "closure.structural.create_target_exists", "file declared for creation already exists", "reassess_scope", nil, nil, nil, []string{f})
+				}
+			}
+			continue
+		}
 		if b.ctx.RepositoryRoot != "" {
 			if _, err := os.Stat(filepath.Join(b.ctx.RepositoryRoot, filepath.FromSlash(f))); err != nil {
 				b.addOpen(DimensionStructural, "high", "closure.structural.file_missing", "requested file does not exist", "reassess_scope", nil, nil, nil, []string{f})
@@ -1970,10 +1993,15 @@ func resolveScope(ctx Context) resolvedScope {
 	out.Nodes = sortedNodeMap(out.ByNodeID)
 	out.Receipt = normalizeScopeReceipt(out.Receipt)
 	for _, f := range req.Scope.Files {
+		if contains(req.Scope.CreateFiles, f) {
+			out.Receipt.CreateFiles = append(out.Receipt.CreateFiles, f)
+			continue
+		}
 		if !contains(out.Receipt.Files, f) {
 			out.Receipt.MissingFiles = append(out.Receipt.MissingFiles, f)
 		}
 	}
+	out.Receipt.CreateFiles = cleanPathList(out.Receipt.CreateFiles)
 	for _, s := range req.Scope.Symbols {
 		if !contains(out.Receipt.Symbols, s) {
 			out.Receipt.MissingSymbols = append(out.Receipt.MissingSymbols, s)
