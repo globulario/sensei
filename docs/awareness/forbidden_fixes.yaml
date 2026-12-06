@@ -887,3 +887,12 @@ forbidden_fixes:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
     contract: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
+  - id: forbidden_fix.re_stamp_every_machine_adopted_intent_with_head_on_each_refr
+    title: Re-stamp every machine-adopted intent with HEAD on each refresh
+    summary: Overwriting valid_for_revision, valid_for_graph_digest and decision_timestamp of an intent whose content is unchanged claims an adoption decision at a revision where none was made and rewrites a committed human-corpus file on every refresh (failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the). Keep the stamp while valid_for_content_digest still matches; re-stamp only new, edited, or undigested intents. Excluding intent_*.yaml from the uncommitted-source check instead is also forbidden (forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt).
+    protects:
+      files:
+        - cmd/awg/cmd_import.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+    reason: Overwriting valid_for_revision, valid_for_graph_digest and decision_timestamp of an intent whose content is unchanged claims an adoption decision at a revision where none was made and rewrites a committed human-corpus file on every refresh (failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the). Keep the stamp while valid_for_content_digest still matches; re-stamp only new, edited, or undigested intents. Excluding intent_*.yaml from the uncommitted-source check instead is also forbidden (forbidden_fix.exempt_refresh_written_files_from_the_infer_claims_uncommitt).

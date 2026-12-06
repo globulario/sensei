@@ -2462,3 +2462,17 @@ failure_modes:
       - 'globulario/sensei#404: the adjudicate-answer refusal is path-based; a dialogue adjudicated outside a task and copied back carried accepted_for_question with no disposition receipt'
       - TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt and TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner failed before the fix (accepted_for_question honoured); TestGovernedFoldNeverLeavesAPartialAdjudication failed (question resolved by a failed fold)
     contract: In a task, an adjudicated answer status (accepted_for_question, rejected, superseded) counts only when an uncontested governed question-disposition decision names that exact answer id and statement digest; any other is read as recorded and named as an adjudication obligation through disposition-question. Offline dialogue evaluation is unchanged.
+  - id: failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
+    title: Refresh re-stamps unchanged machine-adopted intents with the new HEAD
+    severity: high
+    description: finalizeMachineAdoptedIntentReceipts in cmd/awg/cmd_import.go rewrote decision_timestamp, valid_for_revision and valid_for_graph_digest of every machine_adopted docs/awareness/intent_*.yaml on each sensei import --refresh, although nothing re-evaluates an existing intent (intent-mine --adopt never overwrites one). After a committed import and a later commit, the refresh dirtied committed intents in the human corpus path; their normative lines are cited as doc facts, so standalone infer-claims --graph-nt --include-docs refused with 'requires resolved repository revision or tree binding'. The stamp also claimed an adoption decision at a revision where none was made.
+    protects:
+      files:
+        - cmd/awg/cmd_import.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+    required_tests:
+      - cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical
+      - cmd/awg/cmd_import_intent_restamp_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh
+    evidence:
+      - 'globulario/sensei#408: after a full-depth refresh at a new HEAD every committed intent_*.yaml was modified in the stamp fields only, and infer-claims refused'

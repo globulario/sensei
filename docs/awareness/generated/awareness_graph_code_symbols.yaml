@@ -3393,6 +3393,30 @@ test_symbols:
     symbol: TestRunRegex_SkipsNonTestGuardReferences
     package: main
     language: go
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFinalizeMachineAdoptedIntentKeepsStampOnlyForUnchangedContent
+    file: cmd/awg/cmd_import_intent_restamp_test.go
+    symbol: TestFinalizeMachineAdoptedIntentKeepsStampOnlyForUnchangedContent
+    package: main
+    language: go
+    doc: "TestFinalizeMachineAdoptedIntentKeepsStampOnlyForUnchangedContent pins the\nfinalizer rule directly: the first finalization stamps and binds content, a\nlater one at a new revision and graph changes nothing, and a content edit\nis re-stamped with the current snapshot."
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical
+    file: cmd/awg/cmd_import_intent_restamp_test.go
+    symbol: TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical
+    package: main
+    language: go
+    doc: "TestFullDepthRefreshLeavesUnchangedMachineAdoptedIntentsByteIdentical pins\n#408: when a refresh's only possible change to an adopted intent is its\nreceipt stamp, the file stays byte-identical and the receipt still validates."
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestFullDepthRefreshRestampsAChangedMachineAdoptedIntent
+    file: cmd/awg/cmd_import_intent_restamp_test.go
+    symbol: TestFullDepthRefreshRestampsAChangedMachineAdoptedIntent
+    package: main
+    language: go
+    doc: "TestFullDepthRefreshRestampsAChangedMachineAdoptedIntent: a real content\nchange is still written and re-stamped to the current HEAD."
+  - id: cmd/awg/cmd_import_intent_restamp_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh
+    file: cmd/awg/cmd_import_intent_restamp_test.go
+    symbol: TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh
+    package: main
+    language: go
+    doc: "TestStandaloneInferClaimsWithDocsSucceedsAfterFullDepthRefresh is the\nend-to-end half of #408: the adopted intent holds a normative line and is\ncited as a doc fact, so it must still match HEAD for infer-claims to bind."
   - id: cmd/awg/cmd_import_test.go:TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
     file: cmd/awg/cmd_import_test.go
     symbol: TestAssessPhase2ReadinessReportsInferenceMissingAfterCompleteStructure
