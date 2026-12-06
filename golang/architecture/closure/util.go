@@ -1961,3 +1961,45 @@ func (b *assessmentBuilder) limitations() []architecture.Limitation {
 	})
 	return out
 }
+
+// authorityContradictionGroup is one disagreement among authority records:
+// the whole conflicting record set, with every in-scope file it reaches.
+type authorityContradictionGroup struct {
+	AuthorityNodeIDs []string
+	Files            []string
+}
+
+// groupAuthorityContradictions folds per-file, per-pair contradictions into one
+// group per conflicting record set (globulario/sensei#389). The projection
+// compares each record against the best one per file, so N disagreeing records
+// over F files yield (N-1)*F pairs; the architect has one decision to make, so
+// closure must present one blocker carrying all F files, not one per pair and
+// file. Nothing is dropped: every node id and file of the input survives.
+func groupAuthorityContradictions(in []authorityContradiction) []authorityContradictionGroup {
+	type target struct{ file, state string }
+	setByTarget := map[target][]string{}
+	var targets []target
+	for _, c := range in {
+		t := target{c.TargetFile, c.TargetState}
+		if _, ok := setByTarget[t]; !ok {
+			targets = append(targets, t)
+		}
+		setByTarget[t] = append(setByTarget[t], c.AuthorityNodeIDs...)
+	}
+	filesBySet := map[string][]string{}
+	idsBySet := map[string][]string{}
+	for _, t := range targets {
+		ids := cleanList(setByTarget[t])
+		key := strings.Join(ids, "\x00")
+		idsBySet[key] = ids
+		filesBySet[key] = append(filesBySet[key], t.file)
+	}
+	out := make([]authorityContradictionGroup, 0, len(idsBySet))
+	for _, key := range sortedMapKeys(idsBySet) {
+		out = append(out, authorityContradictionGroup{
+			AuthorityNodeIDs: idsBySet[key],
+			Files:            cleanPathList(filesBySet[key]),
+		})
+	}
+	return out
+}

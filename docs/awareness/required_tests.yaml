@@ -2358,3 +2358,8 @@ required_tests:
     protects:
       invariants:
         - authority.semantic_scope_not_path_overlap
+  - id: golang/architecture/closure/model_test.go:TestAuthorityContradictionReportedOncePerRecordSet
+    title: One authority disagreement is one blocker carrying every affected file
+    protects:
+      failure_modes:
+        - behavioral.task_claim_scope_blocker_explosion
