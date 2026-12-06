@@ -10566,18 +10566,9 @@
 <https://globular.io/awareness#test/golang%2Fsubjectstate%2Fsubjectstate_test.go:TestOnlyTheUnknownStateMayConsultTheIndex> <https://globular.io/awareness#affects> <https://globular.io/awareness#invariant/invariant.sensei.one_canonical_owner_answers_what_the_graph_knows_about_a_subject> .
 <https://globular.io/awareness#test/golang%2Fsubjectstate%2Fsubjectstate_test.go:TestOnlyTheUnknownStateMayConsultTheIndex> <https://globular.io/awareness#authoredIn> "docs/awareness/required_tests.yaml" .
 <https://globular.io/awareness#test/golang%2Fsubjectstate%2Fsubjectstate_test.go:TestOnlyTheUnknownStateMayConsultTheIndex> <https://globular.io/awareness#protects> <https://globular.io/awareness#sourceFile/github.com%2Fglobulario%2Fsensei/golang%2Fsubjectstate%2Fsubjectstate.go> .
-<<<<<<< HEAD
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://globular.io/awareness#SeedBuild> .
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <http://www.w3.org/2000/01/rdf-schema#label> "Embedded seed sha256 291c95b2abe3" .
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <https://globular.io/awareness#seedDigestSha256> "291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb" .
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <https://globular.io/awareness#seedTripleCount> "10563" .
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <https://globular.io/awareness#seedMarkerVersion> "v2" .
-<https://globular.io/awareness#seedBuild/sha256-291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb> <https://globular.io/awareness#authoredIn> "generated:seed_marker" .
-=======
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://globular.io/awareness#SeedBuild> .
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <http://www.w3.org/2000/01/rdf-schema#label> "Embedded seed sha256 9ebbf5e891b4" .
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <https://globular.io/awareness#seedDigestSha256> "9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a" .
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <https://globular.io/awareness#seedTripleCount> "10568" .
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <https://globular.io/awareness#seedMarkerVersion> "v2" .
-<https://globular.io/awareness#seedBuild/sha256-9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a> <https://globular.io/awareness#authoredIn> "generated:seed_marker" .
->>>>>>> origin/main
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://globular.io/awareness#SeedBuild> .
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <http://www.w3.org/2000/01/rdf-schema#label> "Embedded seed sha256 9b70e915b658" .
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <https://globular.io/awareness#seedDigestSha256> "9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a" .
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <https://globular.io/awareness#seedTripleCount> "10574" .
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <https://globular.io/awareness#seedMarkerVersion> "v2" .
+<https://globular.io/awareness#seedBuild/sha256-9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a> <https://globular.io/awareness#authoredIn> "generated:seed_marker" .

@@ -1,14 +1,6 @@
 format	v1
-<<<<<<< HEAD
-seed	digest_sha256	291c95b2abe3cebbd4b2c419434a791a19bcc72e606f0c80f9236e32b9aa30bb
-seed	triple_count	10563
-repo	awareness-graph	7020ef9abf68e57eb0c69eee6300423fb3fd4660
+seed	digest_sha256	9b70e915b658ba601ccee3ce4115fd3489afa7c10f825db6e014ebf0a063011a
+seed	triple_count	10574
+repo	awareness-graph	78923f02d16d84a5bbb55233a568c43ba05a8cd7
 repo	services	standalone
 tool	yaml2nt	8b369f0f06d402d9eb2338e25ba7e6e32c1d9a6b07de93a7db70d46e6d8ad209
-=======
-seed	digest_sha256	9ebbf5e891b437070672bac4bf55d7447f9b32a711b25d2e5004bdeffe68573a
-seed	triple_count	10568
-repo	awareness-graph	00c185fa544f97d4e343e8a5826e3e7f50870470
-repo	services	standalone
-tool	yaml2nt	e438cfc6e07ec5c1005bf41609db2cca538d697919f397c871a7591cec315f1c
->>>>>>> origin/main

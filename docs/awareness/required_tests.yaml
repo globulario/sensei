@@ -2682,7 +2682,11 @@ required_tests:
         - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
       files:
         - golang/extractor/coldsource/intent_sources.go
-<<<<<<< HEAD
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    title: A linked worktree without its own config resolves the main checkout's endpoint; its own config still wins; nothing is written
+    protects:
+      failure_modes:
+        - failure.a_linked_worktree_resolved_the_built_in_endpoint_because_its
   - id: cmd/awg/cmd_import_pipeline_idempotence_test.go:TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit
     title: A second full-depth import refresh across an unrelated commit changes nothing outside the derived roots, mines no scaffolded Sensei charter, and leaves a tree standalone infer-claims with docs binds
     protects:
@@ -2690,10 +2694,3 @@ required_tests:
         - failure.refresh_outputs_cited_as_doc_facts_make_the_refresh_s_own_sc
         - failure.refresh_re_stamps_unchanged_machine_adopted_intents_with_the
         - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
-=======
-  - id: cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
-    title: A linked worktree without its own config resolves the main checkout's endpoint; its own config still wins; nothing is written
-    protects:
-      failure_modes:
-        - failure.a_linked_worktree_resolved_the_built_in_endpoint_because_its
->>>>>>> origin/main
