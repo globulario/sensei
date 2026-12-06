@@ -24,7 +24,7 @@ import (
 // commit, and refreshed again with the same command. The second refresh must:
 //
 //	(a) change or add nothing outside the derived roots
-//	    (docs/awareness/generated/**, .sensei/**);
+//	    (docs/awareness/generated/**, docs/awareness/candidates/**, .sensei/**);
 //	(b) leave a tree that standalone infer-claims with docs binds to a
 //	    resolved revision;
 //	(c) adopt no intent mined from Sensei's scaffolded CLAUDE.md/AGENTS.md.
@@ -37,13 +37,15 @@ func TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit(t *testing.T) 
 	if _, err := os.Stat(filepath.Join(root, "CLAUDE.md")); err != nil {
 		t.Fatalf("refresh did not scaffold CLAUDE.md, so (c) would prove nothing: %v", err)
 	}
-	// Unrelated to every intent and to the exported API: a new unexported
-	// function. It moves HEAD and changes source-derived outputs.
+	// Unrelated to every intent: a new source file with a new exported
+	// function. It moves HEAD and changes source-derived outputs, including the
+	// bootstrap API candidates, which are machine-written and never cited.
 	state, err := os.ReadFile(filepath.Join(root, "state.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeFile(t, filepath.Join(root, "state.go"), string(state)+"func limit(n int) bool { return n >= 0 }\n")
+	pkg := strings.SplitN(string(state), "\n", 2)[0]
+	writeFile(t, filepath.Join(root, "unrelated.go"), pkg+"\n\nfunc Unrelated(n int) bool { return n >= 0 }\n")
 	commitAll(t, root, "unrelated change")
 	fullDepthRefresh(t, root)
 
@@ -56,7 +58,7 @@ func TestImportRefreshPipelineIsIdempotentAcrossAnUnrelatedCommit(t *testing.T) 
 			continue
 		}
 		path := strings.TrimSpace(line[2:])
-		if strings.HasPrefix(path, "docs/awareness/generated/") || strings.HasPrefix(path, ".sensei/") {
+		if strings.HasPrefix(path, "docs/awareness/generated/") || strings.HasPrefix(path, "docs/awareness/candidates/") || strings.HasPrefix(path, ".sensei/") {
 			rewroteDerived = true
 			continue
 		}
