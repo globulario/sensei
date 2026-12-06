@@ -2358,6 +2358,16 @@ required_tests:
     protects:
       invariants:
         - authority.semantic_scope_not_path_overlap
+  - id: golang/architecture/admission/admission_test.go:TestCreateIsAdmittedAndVerifiedAsNewFile
+    title: A declared creation is admitted and verified only as a new file inside the envelope
+    protects:
+      failure_modes:
+        - failure.a_task_that_must_create_a_file_cannot_declare_it_so_one_non
+  - id: golang/architecture/admission/admission_test.go:TestPolicyV1StillRefusesCreate
+    title: admission.strict.v1 keeps refusing create so recorded v1 decisions keep their meaning
+    protects:
+      failure_modes:
+        - failure.a_task_that_must_create_a_file_cannot_declare_it_so_one_non
   - id: golang/architecture/closure/model_test.go:TestAuthorityContradictionReportedOncePerRecordSet
     title: One authority disagreement is one blocker carrying every affected file
     protects:

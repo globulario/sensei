@@ -359,6 +359,7 @@ func dedupeReasons(in []Reason) []Reason {
 func normalizeScopeReceipt(in ScopeReceipt) ScopeReceipt {
 	r := in
 	r.Files = cleanPathList(r.Files)
+	r.CreateFiles = cleanPathList(r.CreateFiles)
 	r.RepresentedFiles = normalizeFileRepresentations(r.RepresentedFiles)
 	r.Symbols = cleanList(r.Symbols)
 	r.Components = cleanList(r.Components)
