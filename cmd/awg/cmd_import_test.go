@@ -1107,3 +1107,130 @@ func TestReconstructImportedProjectRefusesAnUncommittedWorkingTree(t *testing.T)
 		t.Fatalf("refused reconstruction still published a project family: %v", statErr)
 	}
 }
+
+// writeGovernedDirectionImportFixture commits a repository whose own awareness
+// corpus carries one accepted decision on the intended plane, anchored to a
+// source file -- the shape an imported repository's governed direction takes.
+func writeGovernedDirectionImportFixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "go.mod"), "module example.com/gin\n")
+	writeFile(t, filepath.Join(root, "state.go"), `package gin
+func Apply(state string) error {
+	if state == "bad" { return errInvalid }
+	Value = state
+	return nil
+}
+var Value string
+var errInvalid error
+`)
+	writeFile(t, filepath.Join(root, "docs", "awareness", "generated", "components.yaml"), `components:
+  - id: component.gin
+    name: gin
+    kind: module
+    assertion: inferred
+    source_files:
+      - state.go
+`)
+	writeFile(t, filepath.Join(root, "docs", "awareness", "decisions.yaml"), `decisions:
+  - id: decision.gin.state_validated_before_write
+    title: State is validated before it is written
+    status: accepted
+    architectural_plane: intended
+    rationale: Apply must reject invalid state before mutating Value.
+    source_files:
+      - state.go
+`)
+	// A strongly corroborated candidate is machine-adopted into the staged
+	// knowledge directory, so the graph also carries knowledge provenance.
+	writeFile(t, filepath.Join(root, "state_test.go"), "package gin\n")
+	writeFile(t, filepath.Join(root, "docs", "awareness", "candidates", "invariant", "rule.yaml"), `id: candidate.state_validated
+class: InvariantCandidate
+statement: Invalid state is never written to Value.
+confidence: high
+source_paths: [file:state.go, file:state_test.go]
+invalidation_conditions: [state representation changes]
+`)
+	runGit(t, root, "init")
+	runGit(t, root, "config", "user.email", "test@example.com")
+	runGit(t, root, "config", "user.name", "Test User")
+	runGit(t, root, "add", ".")
+	runGit(t, root, "commit", "-m", "initial")
+	return root
+}
+
+// TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn pins #395:
+// the imported project graph must carry authoredIn provenance relative to the
+// imported repository root, never the host checkout's absolute path, which is
+// non-portable and which the governed-direction bridge rightly discards.
+func TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn(t *testing.T) {
+	root := writeGovernedDirectionImportFixture(t)
+	if _, err := reconstructImportedProject(root, "github.com/example/gin", false); err != nil {
+		t.Fatalf("reconstruct project: %v", err)
+	}
+	graph, err := os.ReadFile(filepath.Join(root, ".sensei", "project", "graph.nt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	marker := "<" + rdf.PropAuthoredIn + "> \""
+	sawDecision, sawKnowledge := false, false
+	for _, line := range strings.Split(string(graph), "\n") {
+		idx := strings.Index(line, marker)
+		if idx < 0 {
+			continue
+		}
+		value := line[idx+len(marker):]
+		value = value[:strings.Index(value, "\"")]
+		if strings.HasPrefix(value, "/") || filepath.IsAbs(value) || strings.Contains(value, root) || strings.HasPrefix(value, "../") {
+			t.Fatalf("authoredIn is not repository-relative: %q\n%s", value, line)
+		}
+		if strings.Contains(value, ".project-staging-") {
+			t.Fatalf("authoredIn names the transient staging directory: %q", value)
+		}
+		switch value {
+		case "docs/awareness/decisions.yaml":
+			sawDecision = true
+		case ".sensei/project/knowledge/invariants.yaml":
+			sawKnowledge = true
+		}
+	}
+	if !sawDecision || !sawKnowledge {
+		t.Fatalf("authoredIn decision=%v knowledge=%v; want both repository-relative paths in graph:\n%s", sawDecision, sawKnowledge, graph)
+	}
+}
+
+// TestImportRefreshSynthesizesGovernedDirectionalClaim is the end-to-end proof
+// for #395: through `sensei import --refresh`, an accepted intended decision
+// authored in the imported repository becomes a governed directional claim in
+// the published project claims, with the bridge active and no "lacks authoredIn
+// source provenance" limitation.
+func TestImportRefreshSynthesizesGovernedDirectionalClaim(t *testing.T) {
+	root := writeGovernedDirectionImportFixture(t)
+	code, _, stderr := captureStdoutStderr(t, func() int {
+		return runImport([]string{"--refresh", root, "--domain", "github.com/example/gin", "--depth", "basic"})
+	})
+	if code != 0 {
+		t.Fatalf("import code=%d stderr=%s", code, stderr)
+	}
+	doc, err := architecture.LoadClaimDocument(filepath.Join(root, ".sensei", "project", "claims.yaml"))
+	if err != nil {
+		t.Fatalf("load project claims: %v", err)
+	}
+	for _, lim := range doc.Limitations {
+		if strings.Contains(lim.Reason, "lacks authoredIn source provenance") || strings.Contains(lim.Reason, "governed direction bridge inactive") {
+			t.Fatalf("governed direction not consumed: %+v", lim)
+		}
+	}
+	found := false
+	for _, claim := range doc.Claims {
+		if claim.InferenceRule != "rule.governed_direction_record.v1" {
+			continue
+		}
+		if claim.Statement.Predicate == "defines_intended_direction_for_scope" && claim.Statement.Subject == "decision.gin.state_validated_before_write" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("no intended directional claim for the imported decision; claims=%d limitations=%+v", len(doc.Claims), doc.Limitations)
+	}
+}

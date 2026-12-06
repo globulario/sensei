@@ -17,6 +17,7 @@ import (
 	"github.com/globulario/sensei/golang/architecture/identity"
 	"github.com/globulario/sensei/golang/architecture/ledger"
 	"github.com/globulario/sensei/golang/architecture/resultpipeline"
+	"github.com/globulario/sensei/golang/architecture/taskcontrol"
 )
 
 // The dedicated governed authority surface for bounded question disposition
@@ -63,6 +64,12 @@ type PrepareRequest struct {
 	Exclusions *[]closureprotocol.Exclusion
 
 	EvidenceRefs []string
+
+	// Dialogue is the task's current dialogue document. It is read only for a
+	// pre-mutation answered disposition, which must name an answer the dialogue
+	// records for exactly this question; the answer's statement is then the
+	// canonical answer bytes. Ignored at the result stage.
+	Dialogue *architecture.DialogueDocument
 }
 
 // DispositionCandidate is a fully reconstructed, digest-checked, validated
@@ -109,7 +116,10 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 
 	anchor, anchorPayload, ok := latestResultTransition(chain)
 	if !ok {
-		return DispositionCandidate{}, qdErr(CodeNoResultTransition, "no result_transition_recorded event on the ledger")
+		// #392: no result yet. A question raised before mutation is disposed
+		// by this same owner, under the same verified identity and grant,
+		// bound to the task-control projection that raised it.
+		return preparePreMutation(req, chain)
 	}
 
 	// The exact result the disposition binds.
@@ -208,12 +218,7 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
 	}
-	if ex := closureprotocol.NormalizeExclusions(req.Exclusions); ex != nil {
-		rc.ExclusionsDeclared = true
-		if len(*ex) > 0 {
-			rc.Exclusions = *ex
-		}
-	}
+	declareExclusions(&rc, req.Exclusions)
 	if err := Validate(rc); err != nil {
 		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "%v", err)
 	}
@@ -235,8 +240,229 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		ReceiptByteDigestSHA256:        sha256hex(bytes),
 		ExpectedLedgerHeadDigestSHA256: chain.Head.EntryDigestSHA256,
 		AnchorEntryDigestSHA256:        anchor.Entry.EntryDigestSHA256,
-		PriorDispositions:              dispositionsForQuestionResult(req.TaskDirectory, chain, req.QuestionID, transitionReceiptDigest),
+		PriorDispositions:              dispositionsForQuestionResult(req.TaskDirectory, chain, req.QuestionID, StageResult, transitionReceiptDigest),
 	}, nil
+}
+
+// preparePreMutation builds a StagePreMutation disposition (#392). The question
+// must be carried by the LATEST task_control_projected event (it is current) and
+// is bound to the FIRST such event that carried it, so a retry after the task
+// advances reproduces the same receipt byte for byte. The answering actor is
+// verified and the same question-disposition grant is REQUIRED, exactly as at
+// the result stage; nothing here is inferred from a dialogue answer, its
+// governance field, or an acceptance message.
+func preparePreMutation(req PrepareRequest, chain ledger.VerifiedChain) (DispositionCandidate, error) {
+	controls := taskControlProjections(req.TaskDirectory, chain)
+	if len(controls) == 0 {
+		return DispositionCandidate{}, qdErr(CodeNoResultTransition, "no result_transition_recorded or task_control_projected event on the ledger")
+	}
+	latest := controls[len(controls)-1]
+	question, ok := findControlQuestion(latest.state, req.QuestionID)
+	if !ok {
+		return DispositionCandidate{}, qdErr(CodeQuestionNotFound, "question %q is not in the current task-control projection", req.QuestionID)
+	}
+	anchor := latest
+	for _, c := range controls {
+		if _, ok := findControlQuestion(c.state, req.QuestionID); ok {
+			anchor = c
+			break
+		}
+	}
+
+	// An answered disposition adjudicates an answer the architect RECORDED for
+	// this exact question; its canonical bytes are the recorded statement.
+	answerBytes := req.AnswerBytes
+	if req.Disposition == DispositionAnswered {
+		if req.Dialogue == nil {
+			return DispositionCandidate{}, qdErr(CodeInvalidRequest, "a pre-mutation answered disposition requires the task dialogue")
+		}
+		answer, ok := recordedAnswerFor(*req.Dialogue, strings.TrimSpace(req.AnswerID), req.QuestionID)
+		if !ok {
+			return DispositionCandidate{}, qdErr(CodeAnswerNotRecorded, "answer %q is not recorded for question %q in the task dialogue", req.AnswerID, req.QuestionID)
+		}
+		if len(answerBytes) == 0 {
+			answerBytes = []byte(answer.Statement)
+		} else if string(answerBytes) != answer.Statement {
+			return DispositionCandidate{}, qdErr(CodeDigestMismatch, "answer bytes differ from the recorded statement of %q", answer.ID)
+		}
+	}
+
+	index, err := authority.LoadPolicyIndex(req.RepositoryRoot)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeAuthorityUnresolved, "load policy index: %v", err)
+	}
+	id, enrolled, err := identity.LoadManifest(req.IdentityRoot)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeActorNotEnrolled, "load identity: %v", err)
+	}
+	if !enrolled {
+		return DispositionCandidate{}, qdErr(CodeActorNotEnrolled, "no enrolled answering-actor identity")
+	}
+	binding := id.ActorBinding()
+
+	// Pre-mutation ledger events are stamped at a fixed epoch, so the anchor
+	// cannot be the evaluation instant: identity and grant are evaluated now,
+	// as terminal abandonment does, while DisposedAt stays anchored to the
+	// ledger so a retry is byte-identical.
+	disposedAt := strings.TrimSpace(anchor.entry.Entry.ProducedAt)
+	if _, err := time.Parse(time.RFC3339, disposedAt); err != nil {
+		return DispositionCandidate{}, qdErr(CodeAnchorMissing, "anchor entry produced_at is not RFC3339: %v", err)
+	}
+	evaluatedAt := time.Now().UTC()
+	verified, err := authority.VerifyActorBinding(binding, identity.Resolver(req.IdentityRoot), index, evaluatedAt)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeActorNotVerified, "verify actor: %v", err)
+	}
+	if verified.Status != closureprotocol.ReceiptValid {
+		return DispositionCandidate{}, qdErr(CodeActorNotVerified, "answering actor is not verified (%s)", verified.Status)
+	}
+	actorDigest, err := closureprotocol.SemanticDigest(binding)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeDigestMismatch, "actor binding digest: %v", err)
+	}
+	grantID, roleID, err := resolveDispositionAuthority(index, binding, verified, evaluatedAt, req.TaskDirectory)
+	if err != nil {
+		return DispositionCandidate{}, err
+	}
+	if err := boundEffectiveScope(req, question); err != nil {
+		return DispositionCandidate{}, err
+	}
+	answerDigest := ""
+	if len(answerBytes) > 0 {
+		answerDigest = sha256hex(answerBytes)
+	}
+
+	rc := QuestionDispositionReceipt{
+		SchemaVersion:                        SchemaVersion,
+		Task:                                 anchor.entry.Entry.Task,
+		Stage:                                StagePreMutation,
+		ArchitectQuestionsBundleDigestSHA256: anchor.digest,
+		QuestionID:                           req.QuestionID,
+		BlocksClosureDimension:               question.BlocksClosureDimension,
+		BlocksClosureBlockers:                append([]string(nil), question.BlocksClosureBlockers...),
+		BlocksClaims:                         append([]string(nil), question.BlocksClaims...),
+		Disposition:                          req.Disposition,
+		Reusability:                          req.Reusability,
+		Rationale:                            strings.TrimSpace(req.Rationale),
+		AnswerID:                             strings.TrimSpace(req.AnswerID),
+		AnswerBytesDigestSHA256:              answerDigest,
+		AnsweringActorBindingDigestSHA256:    actorDigest,
+		AuthorityGrantID:                     grantID,
+		AuthorityRoleID:                      roleID,
+		EffectiveScopeDomain:                 strings.TrimSpace(req.EffectiveScopeDomain),
+		EffectiveScopeFiles:                  cleanSorted(req.EffectiveScopeFiles),
+		EvidenceRefs:                         cleanSorted(req.EvidenceRefs),
+		Producer:                             GeneratedBy,
+		DisposedAt:                           disposedAt,
+	}
+	declareExclusions(&rc, req.Exclusions)
+	if err := Validate(rc); err != nil {
+		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "%v", err)
+	}
+	digest, err := Digest(rc)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeDigestMismatch, "receipt digest: %v", err)
+	}
+	rc.ReceiptDigestSHA256 = digest
+	bytes, err := closureprotocol.CanonicalJSON(rc)
+	if err != nil {
+		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "canonical marshal: %v", err)
+	}
+	return DispositionCandidate{
+		Receipt:                        rc,
+		ReceiptBytes:                   bytes,
+		ReceiptMediaType:               ReceiptMediaType,
+		ReceiptByteDigestSHA256:        sha256hex(bytes),
+		ExpectedLedgerHeadDigestSHA256: chain.Head.EntryDigestSHA256,
+		AnchorEntryDigestSHA256:        anchor.entry.Entry.EntryDigestSHA256,
+		PriorDispositions:              dispositionsForQuestionResult(req.TaskDirectory, chain, req.QuestionID, StagePreMutation, ""),
+	}, nil
+}
+
+// controlProjection is one verified task_control_projected event and the
+// task-control state its content-addressed artifact carries.
+type controlProjection struct {
+	entry  ledger.VerifiedEntry
+	digest string
+	state  taskcontrol.TaskControlState
+}
+
+// taskControlProjections returns, in sequence order, every task_control_projected
+// event whose task_control artifact reproduces its digest and decodes. An
+// unreadable projection is skipped: it can raise no question.
+func taskControlProjections(taskDir string, chain ledger.VerifiedChain) []controlProjection {
+	var out []controlProjection
+	for _, ve := range chain.Entries {
+		if ve.Entry.EventType != closureprotocol.LedgerEventTaskControlProjected {
+			continue
+		}
+		data, err := ledger.ReadVerifiedPayload(ve)
+		if err != nil {
+			continue
+		}
+		payload, err := ledger.ParseTaskEventPayload(data)
+		if err != nil {
+			continue
+		}
+		ref, ok := payload.Artifacts["task_control"]
+		if !ok {
+			continue
+		}
+		raw, err := readArtifact(taskDir, ref)
+		if err != nil {
+			continue
+		}
+		state, err := taskcontrol.UnmarshalYAML(raw)
+		if err != nil {
+			continue
+		}
+		out = append(out, controlProjection{entry: ve, digest: ref.DigestSHA256, state: state})
+	}
+	return out
+}
+
+// findControlQuestion returns the question with this id from a task-control
+// projection, shaped as the OpenQuestion the rest of the owner reads.
+func findControlQuestion(state taskcontrol.TaskControlState, questionID string) (architecture.OpenQuestion, bool) {
+	for _, q := range state.Questions {
+		if q.ID != questionID {
+			continue
+		}
+		dimension := ""
+		for _, b := range state.Blockers {
+			if containsString(q.BlockerIDs, b.ID) || containsString(b.QuestionIDs, q.ID) {
+				dimension = b.Dimension
+				break
+			}
+		}
+		return architecture.OpenQuestion{
+			ID: q.ID, QuestionText: q.QuestionText, BlocksClosureDimension: dimension,
+			BlocksClosureBlockers: append([]string(nil), q.BlockerIDs...), BlocksClaims: append([]string(nil), q.ClaimIDs...),
+		}, true
+	}
+	return architecture.OpenQuestion{}, false
+}
+
+// recordedAnswerFor returns the dialogue answer with this id when it answers
+// exactly this question and has not been rejected or superseded.
+func recordedAnswerFor(dialogue architecture.DialogueDocument, answerID, questionID string) (architecture.ArchitectAnswer, bool) {
+	if answerID == "" {
+		return architecture.ArchitectAnswer{}, false
+	}
+	for _, a := range dialogue.Answers {
+		if a.ID != answerID {
+			continue
+		}
+		if len(a.AnswersQuestions) == 0 || a.AnswersQuestions[0] != questionID {
+			return architecture.ArchitectAnswer{}, false
+		}
+		switch a.GovernanceStatus {
+		case architecture.AnswerGovernanceRejected, architecture.AnswerGovernanceSuperseded:
+			return architecture.ArchitectAnswer{}, false
+		}
+		return a, true
+	}
+	return architecture.ArchitectAnswer{}, false
 }
 
 // resolveDispositionAuthority requires a RESOLVED, valid operation result for the
@@ -396,8 +622,9 @@ func findQuestion(bundle resultpipeline.ArchitectQuestionsBundle, questionID str
 }
 
 // dispositionsForQuestionResult collects prior disposition receipts on the chain
-// that bind the same question and the same result transition.
-func dispositionsForQuestionResult(taskDir string, chain ledger.VerifiedChain, questionID, transitionReceiptDigest string) []QuestionDispositionReceipt {
+// that bind the same question, at the same stage, on the same result transition
+// (none, at StagePreMutation).
+func dispositionsForQuestionResult(taskDir string, chain ledger.VerifiedChain, questionID string, stage Stage, transitionReceiptDigest string) []QuestionDispositionReceipt {
 	var out []QuestionDispositionReceipt
 	for _, ve := range chain.Entries {
 		if ve.Entry.EventType != closureprotocol.LedgerEventQuestionDispositionRecorded {
@@ -407,7 +634,7 @@ func dispositionsForQuestionResult(taskDir string, chain ledger.VerifiedChain, q
 		if err != nil {
 			continue
 		}
-		if rc.QuestionID == questionID && rc.ResultTransitionReceiptDigestSHA256 == transitionReceiptDigest {
+		if rc.QuestionID == questionID && rc.Stage == stage && rc.ResultTransitionReceiptDigestSHA256 == transitionReceiptDigest {
 			out = append(out, rc)
 		}
 	}
@@ -486,4 +713,17 @@ func cleanSorted(in []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// declareExclusions records the ruling's typed exclusions on a receipt
+// (globulario/sensei#385). Both the result-stage and the pre-mutation (#392)
+// paths use it: a ruling recorded on either path without it would read as
+// "exclusions unknown" and stay unpromotable even when the actor declared them.
+func declareExclusions(rc *QuestionDispositionReceipt, exclusions *[]closureprotocol.Exclusion) {
+	if ex := closureprotocol.NormalizeExclusions(exclusions); ex != nil {
+		rc.ExclusionsDeclared = true
+		if len(*ex) > 0 {
+			rc.Exclusions = *ex
+		}
+	}
 }

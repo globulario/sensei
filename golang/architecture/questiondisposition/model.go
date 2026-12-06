@@ -54,19 +54,36 @@ const (
 	ReusabilityTaskLocal         Reusability = "task_local"
 )
 
+// Stage names which question source a disposition binds.
+type Stage string
+
+const (
+	// StageResult (empty, omitted from the receipt so result-stage receipts keep
+	// their identity) binds a Phase-7 architect question on one exact result.
+	StageResult Stage = ""
+	// StagePreMutation binds an architect question raised BEFORE any result
+	// exists (e.g. the direction question gating modify admission), as carried
+	// by a task_control_projected ledger event (#392). It claims no result.
+	StagePreMutation Stage = "pre_mutation"
+)
+
 // QuestionDispositionReceipt is the authoritative task outcome for one architect
-// question on one exact result. Every reference is content-addressed; the owner
+// question on one exact result (or, at StagePreMutation, on the exact
+// task-control projection that raised it before any result). Every reference is content-addressed; the owner
 // recomputes each digest from one verified snapshot before trusting it. The
 // self-excluding ReceiptDigestSHA256 is computed with that field blank.
 type QuestionDispositionReceipt struct {
 	SchemaVersion string                      `json:"schema_version" yaml:"schema_version"`
 	Task          closureprotocol.TaskBinding `json:"task" yaml:"task"`
+	Stage         Stage                       `json:"stage,omitempty" yaml:"stage,omitempty"`
 
-	// Exact result identity the disposition binds.
+	// Exact result identity the disposition binds (empty at StagePreMutation).
 	ResultBindingDigestSHA256           string `json:"result_binding_digest_sha256" yaml:"result_binding_digest_sha256"`
 	ResultTransitionReceiptDigestSHA256 string `json:"result_transition_receipt_digest_sha256" yaml:"result_transition_receipt_digest_sha256"`
 
 	// The exact Phase-7 architect_questions bundle and the question within it.
+	// At StagePreMutation it is the byte digest of the task_control artifact of
+	// the first task_control_projected event that carried the question.
 	ArchitectQuestionsBundleDigestSHA256 string   `json:"architect_questions_bundle_digest_sha256" yaml:"architect_questions_bundle_digest_sha256"`
 	QuestionID                           string   `json:"question_id" yaml:"question_id"`
 	BlocksClosureDimension               string   `json:"blocks_closure_dimension,omitempty" yaml:"blocks_closure_dimension,omitempty"`
@@ -136,9 +153,21 @@ func Validate(in QuestionDispositionReceipt) error {
 	if strings.TrimSpace(in.Task.ID) == "" || strings.TrimSpace(in.Task.SessionID) == "" {
 		return errors.New("question disposition: task and session id are required")
 	}
-	if !isHex64(in.ResultBindingDigestSHA256) || !isHex64(in.ResultTransitionReceiptDigestSHA256) ||
-		!isHex64(in.ArchitectQuestionsBundleDigestSHA256) {
-		return errors.New("question disposition: result/transition/bundle digests must be 64-hex")
+	switch in.Stage {
+	case StageResult:
+		if !isHex64(in.ResultBindingDigestSHA256) || !isHex64(in.ResultTransitionReceiptDigestSHA256) ||
+			!isHex64(in.ArchitectQuestionsBundleDigestSHA256) {
+			return errors.New("question disposition: result/transition/bundle digests must be 64-hex")
+		}
+	case StagePreMutation:
+		if in.ResultBindingDigestSHA256 != "" || in.ResultTransitionReceiptDigestSHA256 != "" {
+			return errors.New("question disposition: a pre-mutation disposition binds no result")
+		}
+		if !isHex64(in.ArchitectQuestionsBundleDigestSHA256) {
+			return errors.New("question disposition: pre-mutation question source digest must be 64-hex")
+		}
+	default:
+		return errors.New("question disposition: invalid stage")
 	}
 	if strings.TrimSpace(in.QuestionID) == "" {
 		return errors.New("question disposition: question id is required")

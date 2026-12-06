@@ -207,7 +207,9 @@ func buildInferClaimsResult(root string, opts inferClaimsOptions, reg *inference
 		Binding:   binding,
 	})
 	if err != nil {
-		return inferClaimsBuildResult{}, err
+		// Keep UnboundRevisionReason: an unbound scan is why the bridge
+		// refuses, and callers report that cause rather than the symptom.
+		return result, err
 	}
 	facts = append(facts, governedFacts...)
 	limitations = append(limitations, governedLimitations...)

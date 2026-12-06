@@ -1286,6 +1286,12 @@ test_symbols:
     symbol: TestTheRegistryAnswersWhichGenerationIsActive
     package: main
     language: go
+  - id: cmd/awg/adjudicate_answer_governed_test.go:TestAdjudicateAnswerRefusesATaskGovernedQuestion
+    file: cmd/awg/adjudicate_answer_governed_test.go
+    symbol: TestAdjudicateAnswerRefusesATaskGovernedQuestion
+    package: main
+    language: go
+    doc: "#392: `sensei adjudicate-answer` rewrites a dialogue with no actor\nverification and no grant check. For a question that belongs to a task with\na ledger, the identity-verified question-disposition owner governs\nadjudication, so the unverified command must refuse rather than remain a\nbypass of it -- whether the task's dialogue is the input or the output."
   - id: cmd/awg/all_shrink_guard_test.go:TestBuildAllRefusesToClobberASubstantiallyLargerLiveStore
     file: cmd/awg/all_shrink_guard_test.go
     symbol: TestBuildAllRefusesToClobberASubstantiallyLargerLiveStore
@@ -3437,6 +3443,12 @@ test_symbols:
     symbol: TestImportRefreshBuildsTaskReadyProjectKnowledge
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestImportRefreshSynthesizesGovernedDirectionalClaim
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestImportRefreshSynthesizesGovernedDirectionalClaim
+    package: main
+    language: go
+    doc: "TestImportRefreshSynthesizesGovernedDirectionalClaim is the end-to-end proof\nfor #395: through `sensei import --refresh`, an accepted intended decision\nauthored in the imported repository becomes a governed directional claim in\nthe published project claims, with the bridge active and no \"lacks authoredIn\nsource provenance\" limitation."
   - id: cmd/awg/cmd_import_test.go:TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
     file: cmd/awg/cmd_import_test.go
     symbol: TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
@@ -3467,6 +3479,12 @@ test_symbols:
     symbol: TestProjectPublicationWithInvalidAndAbsentPrior
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    package: main
+    language: go
+    doc: "TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn pins #395:\nthe imported project graph must carry authoredIn provenance relative to the\nimported repository root, never the host checkout's absolute path, which is\nnon-portable and which the governed-direction bridge rightly discards."
   - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectRefusesAnUncommittedWorkingTree
     file: cmd/awg/cmd_import_test.go
     symbol: TestReconstructImportedProjectRefusesAnUncommittedWorkingTree
@@ -9554,6 +9572,26 @@ test_symbols:
     symbol: TestConditionalSessionWaitsWithoutAcknowledgement
     package: admission
     language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateIsAdmittedAndVerifiedAsNewFile
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateIsAdmittedAndVerifiedAsNewFile
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateNotBoundByClosureIsRefused
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateNotBoundByClosureIsRefused
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateOfAwarenessSourceIsRejected
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateOfAwarenessSourceIsRejected
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateOfExistingFileIsRefused
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateOfExistingFileIsRefused
+    package: admission
+    language: go
   - id: golang/architecture/admission/admission_test.go:TestDecisionDigestDetectsMutation
     file: golang/architecture/admission/admission_test.go
     symbol: TestDecisionDigestDetectsMutation
@@ -9584,6 +9622,11 @@ test_symbols:
     symbol: TestOutOfScopePathIsRefused
     package: admission
     language: go
+  - id: golang/architecture/admission/admission_test.go:TestPolicyV1StillRefusesCreate
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestPolicyV1StillRefusesCreate
+    package: admission
+    language: go
   - id: golang/architecture/admission/admission_test.go:TestReadClosureRefusesMutation
     file: golang/architecture/admission/admission_test.go
     symbol: TestReadClosureRefusesMutation
@@ -9609,9 +9652,14 @@ test_symbols:
     symbol: TestStrictAdmissionPolicyIsStable
     package: admission
     language: go
-  - id: golang/architecture/admission/admission_test.go:TestStrictPolicySupportsReadAndModifyOnly
+  - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV1SupportsReadAndModifyOnly
     file: golang/architecture/admission/admission_test.go
-    symbol: TestStrictPolicySupportsReadAndModifyOnly
+    symbol: TestStrictPolicyV1SupportsReadAndModifyOnly
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV2AddsCreateOnly
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestStrictPolicyV2AddsCreateOnly
     package: admission
     language: go
   - id: golang/architecture/admission/admission_test.go:TestSymbolOnlyMutationWithoutFileIsRefused
@@ -11721,6 +11769,22 @@ test_symbols:
     symbol: TestContestedAuthoredInDoesNotRepresentFile
     package: closure
     language: go
+  - id: golang/architecture/closure/model_test.go:TestCreateFilesOutsideFilesIsInvalid
+    file: golang/architecture/closure/model_test.go
+    symbol: TestCreateFilesOutsideFilesIsInvalid
+    package: closure
+    language: go
+  - id: golang/architecture/closure/model_test.go:TestDeclaredCreateFileIsNotMissingOrUnrepresented
+    file: golang/architecture/closure/model_test.go
+    symbol: TestDeclaredCreateFileIsNotMissingOrUnrepresented
+    package: closure
+    language: go
+    doc: "globulario/sensei#394: a file the task will create is bound by declaration.\nIt must not raise file_missing / file_unrepresented / scope_unrepresented\n(three blockers for one non-cause), and it must not already exist."
+  - id: golang/architecture/closure/model_test.go:TestDeclaredCreateOfExistingFileBlocks
+    file: golang/architecture/closure/model_test.go
+    symbol: TestDeclaredCreateOfExistingFileBlocks
+    package: closure
+    language: go
   - id: golang/architecture/closure/model_test.go:TestDirectionBootstrapConditionsOnlyDirection
     file: golang/architecture/closure/model_test.go
     symbol: TestDirectionBootstrapConditionsOnlyDirection
@@ -13584,6 +13648,12 @@ test_symbols:
     package: convergence
     language: go
     doc: "Everything that decides nothing must leave the demand exactly where it was."
+  - id: golang/architecture/convergence/governed_adjudication_test.go:TestGovernedAdjudicationResolvesOnlyTheExactRecordedAnswer
+    file: golang/architecture/convergence/governed_adjudication_test.go
+    symbol: TestGovernedAdjudicationResolvesOnlyTheExactRecordedAnswer
+    package: convergence
+    language: go
+    doc: "#392: the governed decision -- never the dialogue's own governance field, and\nnever an acceptance message -- is what adjudicates a recorded answer in the\ntask's view, and only when it names exactly the recorded answer."
   - id: golang/architecture/dashboardprojection/fixtures_test.go:TestFixturesDirectoryHasNoUnexpectedContent
     file: golang/architecture/dashboardprojection/fixtures_test.go
     symbol: TestFixturesDirectoryHasNoUnexpectedContent
@@ -20754,6 +20824,24 @@ test_symbols:
     symbol: TestValidateRejectsPerDispositionViolations
     package: questiondisposition_test
     language: go
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAdjudicationWithoutGrantOrIdentityIsRefused
+    file: golang/architecture/questiondisposition/premutation_test.go
+    symbol: TestPreMutationAdjudicationWithoutGrantOrIdentityIsRefused
+    package: questiondisposition_test
+    language: go
+    doc: "(2) Without the grant, or without a verified identity, the owner refuses —\nand an answer's existence never substitutes for either."
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
+    file: golang/architecture/questiondisposition/premutation_test.go
+    symbol: TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
+    package: questiondisposition_test
+    language: go
+    doc: "(1) The verified owner adjudicates a pre-mutation answer, and the decision\ndischarges the question blocker once it is folded into the task's view."
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationDispositionDeclaresExclusions
+    file: golang/architecture/questiondisposition/premutation_test.go
+    symbol: TestPreMutationDispositionDeclaresExclusions
+    package: questiondisposition_test
+    language: go
+    doc: "A pre-mutation ruling (#392) records the same typed exclusions (#385) as a\nresult-stage one: declared ones survive, an explicit empty set is declared\n\"none\", and an omitted set stays unknown -- never read as \"none\"."
   - id: golang/architecture/questiongen/closure_liveness_test.go:TestCurrentSourceDerivedClaimClosesWithoutAQuestion
     file: golang/architecture/questiongen/closure_liveness_test.go
     symbol: TestCurrentSourceDerivedClaimClosesWithoutAQuestion
@@ -24414,6 +24502,12 @@ test_symbols:
     symbol: TestRunReceiptSchemaRejectsInventedMergeAuthority
     package: synthesisdriver
     language: go
+  - id: golang/architecture/taskcontrol/adjudication_liveness_test.go:TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence
+    file: golang/architecture/taskcontrol/adjudication_liveness_test.go
+    symbol: TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence
+    package: taskcontrol
+    language: go
+    doc: "#392 (INV-CLOSURE-LIVENESS at the authority level). The architect's answers\nwere recorded but not adjudicated. A recorded answer is non-probative, so the\nblockers correctly stay open -- but the next action was advance_convergence,\nwhich replays (replay_no_new_iteration) and discharges nothing. The obligation\nthat does discharge them, adjudication through the identity-verified\nquestion-disposition owner, must be named instead."
   - id: golang/architecture/taskcontrol/closure_liveness_test.go:TestSenseiOwnedObstructionsLeadTheNextAction
     file: golang/architecture/taskcontrol/closure_liveness_test.go
     symbol: TestSenseiOwnedObstructionsLeadTheNextAction
@@ -24868,6 +24962,21 @@ test_symbols:
     package: tasksession
     language: go
     doc: "Witness for Antigravity chunk test-c P2 on ede08ebe. TestGovernanceDispositionReachesTheSelector\ncannot fail: its fixture's open architect question wins selection before governed selection is read,\nand replacing the governed disposition with an empty one at control.go (W1: :349/:666, W2: :701) left the\nwhole package green. refreshCachedEvaluation takes the cached projection as a parameter by design (it\nre-derives only what the ledger can invalidate), so a cached state with nothing ahead of the governed\nbranch shows whether the ledger's disposition actually reaches the selector."
+  - id: golang/architecture/tasksession/create_scope_test.go:TestCreateIsBoundToClosureAndGovernedAsCreate
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestCreateIsBoundToClosureAndGovernedAsCreate
+    package: tasksession
+    language: go
+  - id: golang/architecture/tasksession/create_scope_test.go:TestPrepareAcceptsCreateOperation
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestPrepareAcceptsCreateOperation
+    package: tasksession
+    language: go
+  - id: golang/architecture/tasksession/create_scope_test.go:TestPrepareRejectsCreateOfAwarenessSource
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestPrepareRejectsCreateOfAwarenessSource
+    package: tasksession
+    language: go
   - id: golang/architecture/tasksession/damaged_history_test.go:TestAnArtifactLessAdmissionConsumedCannotBeAppended
     file: golang/architecture/tasksession/damaged_history_test.go
     symbol: TestAnArtifactLessAdmissionConsumedCannotBeAppended

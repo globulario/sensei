@@ -49,6 +49,31 @@ func OpenQuestionsForLatestTransition(taskDir string) ([]OpenQuestionRef, error)
 	return out, nil
 }
 
+// OpenQuestionsForPreMutation lists the architect questions carried by the
+// latest task_control_projected event, for a task with no result yet (#392). It
+// reads from one verified snapshot and never writes.
+func OpenQuestionsForPreMutation(taskDir string) ([]OpenQuestionRef, error) {
+	store := newStore(taskDir)
+	chain, err := store.VerifyChain()
+	if err != nil {
+		return nil, qdErr(CodeChainVerifyFailed, "%v", err)
+	}
+	controls := taskControlProjections(taskDir, chain)
+	if len(controls) == 0 {
+		return nil, qdErr(CodeNoResultTransition, "no result_transition_recorded or task_control_projected event on the ledger")
+	}
+	latest := controls[len(controls)-1].state
+	var out []OpenQuestionRef
+	for _, cq := range latest.Questions {
+		q, _ := findControlQuestion(latest, cq.ID)
+		out = append(out, OpenQuestionRef{
+			QuestionID: cq.ID, QuestionText: cq.QuestionText, BlocksClosureDimension: q.BlocksClosureDimension,
+			ArchitectRequired: cq.RequiredActor == "architect",
+		})
+	}
+	return out, nil
+}
+
 // NextAction is the single load-bearing next step for a disposed (or undisposed)
 // architect question. It is advisory routing only — this owner never promotes,
 // rebuilds, certifies, or completes; the named later owners do.
@@ -115,9 +140,19 @@ func ProjectQuestion(taskDir, questionID string) (QuestionProjection, error) {
 		return QuestionProjection{}, err
 	}
 	proj := QuestionProjection{QuestionID: questionID}
+	// A result-stage disposition binds a later, more specific world than a
+	// pre-mutation one (#392): once any exists for the question, only result-
+	// stage receipts are folded, so the two stages never read as contested.
+	stage := StagePreMutation
+	for _, rd := range list {
+		if rd.Receipt.QuestionID == questionID && rd.Receipt.Stage == StageResult {
+			stage = StageResult
+			break
+		}
+	}
 	digests := map[string]bool{}
 	for _, rd := range list {
-		if rd.Receipt.QuestionID != questionID {
+		if rd.Receipt.QuestionID != questionID || rd.Receipt.Stage != stage {
 			continue
 		}
 		proj.Disposed = true
@@ -148,9 +183,11 @@ func Semantic(proj QuestionProjection) dispositionsemantics.Decision {
 		return dispositionsemantics.Decision{}
 	}
 	return dispositionsemantics.Decision{
-		State:               dispositionsemantics.State(proj.Latest.Disposition),
-		Contested:           proj.Contested,
-		ReceiptDigestSHA256: proj.Latest.ReceiptDigestSHA256,
+		State:                   dispositionsemantics.State(proj.Latest.Disposition),
+		Contested:               proj.Contested,
+		ReceiptDigestSHA256:     proj.Latest.ReceiptDigestSHA256,
+		AnswerID:                proj.Latest.AnswerID,
+		AnswerBytesDigestSHA256: proj.Latest.AnswerBytesDigestSHA256,
 	}
 }
 

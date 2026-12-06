@@ -2013,6 +2013,7 @@ components:
       - component.golang.architecture.identity
       - component.golang.architecture.ledger
       - component.golang.architecture.resultpipeline
+      - component.golang.architecture.taskcontrol
     uml:
       kind: Component
       stereotype: module
