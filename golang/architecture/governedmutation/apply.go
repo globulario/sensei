@@ -11,7 +11,6 @@ import (
 
 	yaml "gopkg.in/yaml.v3"
 
-	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/propose"
 )
 
@@ -115,6 +114,14 @@ func plan(req Request) (planned, error) {
 	if errs := propose.Validate(p); len(errs) > 0 {
 		return planned{}, &ValidationError{Errors: errs}
 	}
+	// A governed write IS the promotion of the entry into authority, so an
+	// authority ruling with unknown exclusions may not take it (#385). The
+	// candidate queue is exempt: a candidate is not authority.
+	if p.Kind != "contract_unknown" && p.Kind != "applied_repair" {
+		if errs := propose.ValidatePromotable(p); len(errs) > 0 {
+			return planned{}, &ValidationError{Errors: errs}
+		}
+	}
 
 	id := DeriveID(p)
 	item := buildCanonicalItem(p, id)
@@ -129,7 +136,10 @@ func plan(req Request) (planned, error) {
 	if err != nil {
 		return planned{}, err
 	}
-	mutationDigest, err := closureprotocol.SemanticDigest(itemMap)
+	if err := verifyRulingPreserved(p, itemText); err != nil {
+		return planned{}, &ValidationError{Errors: []string{err.Error()}}
+	}
+	mutationDigest, err := entryDigest(itemMap)
 	if err != nil {
 		return planned{}, err
 	}
@@ -228,7 +238,7 @@ func existingEntryDigest(path, topKey, id string) (string, bool, error) {
 			continue
 		}
 		if eid, _ := m["id"].(string); eid == id {
-			digest, derr := closureprotocol.SemanticDigest(m)
+			digest, derr := entryDigest(m)
 			if derr != nil {
 				return "", false, derr
 			}

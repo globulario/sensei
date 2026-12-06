@@ -361,6 +361,21 @@ func (b *bridge) tools() []tool {
 					"revision_request":   map[string]interface{}{"type": "string"},
 					"repo":               map[string]interface{}{"type": "string"},
 					"domain":             map[string]interface{}{"type": "string"},
+					"authority_ruling":   map[string]interface{}{"type": "string", "description": "reference to the human authority ruling this entry carries; when set, the entry stays unpromotable until `exclusions` is declared"},
+					"exclusions": map[string]interface{}{
+						"type":        "array",
+						"description": "typed exclusions of the authority ruling (\"all X except these\"). OMIT = unknown (never read as none; unpromotable); [] = the ruling excludes nothing. Never encode exclusions as prose.",
+						"items": map[string]interface{}{
+							"type": "object",
+							"properties": map[string]interface{}{
+								"operation": map[string]interface{}{"type": "string", "enum": []string{"read", "create", "modify", "delete", "rename", "execute", "migrate", "rebuild", "observe", "dispose", "promote", "complete"}},
+								"mechanism": map[string]interface{}{"type": "string", "enum": []string{"repository_edit", "owner_rpc", "governed_workflow", "migration_runner", "generated_artifact_rebuild", "test_runner", "runtime_adapter", "manual_authorized"}},
+								"effects":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string", "enum": []string{"push", "remote_publication", "deploy", "message", "outward"}}},
+								"targets":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+							},
+							"required": []string{"operation"},
+						},
+					},
 				},
 				"required": []string{"kind"},
 			},
@@ -1077,6 +1092,35 @@ func toolRPCError(surface string, err error) error {
 // it over MCP is consistent with the safe-tools-only bridge contract. A server
 // without propose enabled returns Unavailable, surfaced honestly as a tool
 // error rather than a silent success.
+// argExclusions keeps the #385 tri-state across the bridge: a missing key is
+// UNKNOWN (nil set), an explicit [] is a declared-empty set. Items are copied
+// field by field; validation against the vocabularies is the server's (one
+// validator, shared with the CLI).
+func argExclusions(args map[string]interface{}, key string) (*awarenesspb.AuthorityExclusionSet, error) {
+	raw, ok := args[key]
+	if !ok || raw == nil {
+		return nil, nil
+	}
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("%s must be an array of {operation, mechanism, effects, targets}", key)
+	}
+	set := &awarenesspb.AuthorityExclusionSet{Items: []*awarenesspb.AuthorityExclusion{}}
+	for i, item := range list {
+		m, ok := item.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("%s[%d] must be an object", key, i)
+		}
+		set.Items = append(set.Items, &awarenesspb.AuthorityExclusion{
+			Operation: argString(m, "operation"),
+			Mechanism: argString(m, "mechanism"),
+			Effects:   argStrings(m, "effects"),
+			Targets:   argStrings(m, "targets"),
+		})
+	}
+	return set, nil
+}
+
 func (b *bridge) callPropose(ctx context.Context, args map[string]interface{}) (*toolResult, error) {
 	kind := argString(args, "kind")
 	if kind == "" {
@@ -1100,7 +1144,13 @@ func (b *bridge) callPropose(ctx context.Context, args map[string]interface{}) (
 		Contract:          argString(args, "contract"),
 		ProposedContract:  argString(args, "proposed_contract"),
 		RevisionRequest:   argString(args, "revision_request"),
+		AuthorityRuling:   argString(args, "authority_ruling"),
 	}
+	exclusions, err := argExclusions(args, "exclusions")
+	if err != nil {
+		return nil, err
+	}
+	req.Exclusions = exclusions
 	resp, err := b.client.Propose(ctx, req)
 	if err != nil {
 		return nil, toolRPCError("propose", err)

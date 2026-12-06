@@ -738,6 +738,8 @@ components:
     assertion: inferred
     source_files:
       - golang/architecture/adoption/receipt.go
+    depends_on:
+      - component.golang.architecture.closureprotocol
     uml:
       kind: Component
       stereotype: module
@@ -991,6 +993,7 @@ components:
     assertion: inferred
     source_files:
       - golang/architecture/closureprotocol/canonical.go
+      - golang/architecture/closureprotocol/exclusion.go
       - golang/architecture/closureprotocol/model.go
       - golang/architecture/closureprotocol/predicate.go
       - golang/architecture/closureprotocol/validate.go
@@ -2673,6 +2676,7 @@ components:
     depends_on:
       - component.golang.architecture
       - component.golang.architecture.adoption
+      - component.golang.architecture.closureprotocol
       - component.golang.architecture.packcustody
       - component.golang.architecture.plane
       - component.golang.architecture.probe
@@ -2902,6 +2906,8 @@ components:
     assertion: inferred
     source_files:
       - golang/propose/propose.go
+    depends_on:
+      - component.golang.architecture.closureprotocol
     external_imports:
       - gopkg.in/yaml.v3
     uml:
@@ -3100,6 +3106,7 @@ components:
       - golang/server/surface_observability.go
     depends_on:
       - component.golang.architecture.briefingfeedback
+      - component.golang.architecture.closureprotocol
       - component.golang.architecture.controlstate
       - component.golang.architecture.identity
       - component.golang.architecture.packcustody

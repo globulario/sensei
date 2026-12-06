@@ -2386,3 +2386,23 @@ invariants:
       - golang/architecture/questionresolution/promotion_bypass_test.go:TestRepositoryEditOfTheRecordDoesNotSubstituteForPromotion
       - golang/coverage/authority_semantic_scope_test.go:TestNoTwoAuthoritiesCoverTheSameFilesDifferently
     contract: closure binds a task to an authority only through the truth it governs (covers_paths for repository truth, owns_state for any other); implemented_in never binds; each separated authority keeps its own grant
+  - id: invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+    title: A human authority ruling's exclusions are typed, declared before promotion, and preserved verbatim into the promoted record
+    severity: critical
+    status: active
+    description: 'Answers #385. The field lives on BOTH the proposal (propose.Request.authority_ruling/exclusions, the ProposeRequest proto, MCP awareness_propose, and sensei propose --authority-ruling/--exclusions) AND the authority record: the QuestionDispositionReceipt (the human authority ruling) and the governed record a promotion writes (the adoption.Receipt keys). Effects reuse no existing typed vocabulary because none could name an outward effect: epistemic.Consequence.Effect is free text and probe safety classes are not effects. So closureprotocol.EffectKind adds only push, remote_publication, deploy, message and outward.'
+    protects:
+      files:
+        - golang/architecture/closureprotocol/exclusion.go
+        - golang/propose/propose.go
+        - golang/architecture/questionpromotion/promote.go
+        - golang/architecture/questiondisposition/model.go
+        - golang/architecture/governedmutation/records.go
+        - golang/extractor/adoption_receipt.go
+    required_tests:
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesRulingWithUnknownExclusions
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
+      - golang/extractor/authority_exclusions_import_test.go:TestAuthorityExclusionsFlowIntoTheGraph
+    evidence:
+      - Sensei Code ruling 156 authorized an internal checkpoint publish and excluded push, remote publication, deploy and messaging. The contract_unknown proposal staged from it read only 'Authorize', so the scope and the exclusions were both dropped and an operator had to remove it by hand (#385).
+    contract: 'A human authority ruling that says ''all X except Y'' carries Y as typed exclusions (closureprotocol.Exclusion: operation kind, optional mechanism kind, effect kinds, targets), never as prose. The exclusion set has three states: nil = UNKNOWN, an explicit empty set = the ruling excludes nothing, and a non-empty set = exactly these. An absent set is never read as ''no exclusions''. A ruling or proposal whose exclusions are unknown is refused for promotion and for any direct governed write. Promotion refuses any proposal whose exclusions differ from the ruling''s. The promoted record carries authority_ruling and exclusions verbatim, and they compile into the graph (aw:authorityRuling, aw:exclusionsDeclared, aw:hasExclusion). globulario/sensei#385.'

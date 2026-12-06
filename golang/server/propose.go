@@ -12,9 +12,31 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	awarenesspb "github.com/globulario/sensei/golang/pb"
 	"github.com/globulario/sensei/golang/propose"
 )
+
+// exclusionsFromProto keeps the tri-state across the wire (#385): an unset set
+// is UNKNOWN (nil), a set with no items is declared-empty.
+func exclusionsFromProto(set *awarenesspb.AuthorityExclusionSet) *[]closureprotocol.Exclusion {
+	if set == nil {
+		return nil
+	}
+	out := make([]closureprotocol.Exclusion, 0, len(set.GetItems()))
+	for _, it := range set.GetItems() {
+		ex := closureprotocol.Exclusion{
+			Operation: closureprotocol.OperationKind(it.GetOperation()),
+			Mechanism: closureprotocol.MechanismKind(it.GetMechanism()),
+			Targets:   it.GetTargets(),
+		}
+		for _, e := range it.GetEffects() {
+			ex.Effects = append(ex.Effects, closureprotocol.EffectKind(e))
+		}
+		out = append(out, ex)
+	}
+	return &out
+}
 
 // Propose is the agent write path. It validates a typed feedback entry with the
 // SAME contract-first rules as `awg propose` (via the shared propose package),
@@ -51,6 +73,8 @@ func (s *server) Propose(_ context.Context, req *awarenesspb.ProposeRequest) (*a
 		ProposedContract:  req.GetProposedContract(),
 		RevisionRequest:   req.GetRevisionRequest(),
 		SurvivalEvidence:  req.GetSurvivalEvidence(),
+		AuthorityRuling:   req.GetAuthorityRuling(),
+		Exclusions:        exclusionsFromProto(req.GetExclusions()),
 	}
 	propose.Normalize(&pr)
 	if errs := propose.Validate(pr); len(errs) > 0 {

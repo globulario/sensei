@@ -119,7 +119,7 @@ func Promote(ctx context.Context, req PromoteRequest) (PromoteResult, error) {
 }
 
 func promoteWith(ctx context.Context, req PromoteRequest, deps promoteDeps) (PromoteResult, error) {
-	prepared, lineageID, err := prepare(req)
+	prepared, lineageID, err := prepare(&req)
 	if err != nil {
 		var r *Refusal
 		if errors.As(err, &r) {
@@ -133,7 +133,10 @@ func promoteWith(ctx context.Context, req PromoteRequest, deps promoteDeps) (Pro
 
 // prepare runs the accepted-input gate and freezes the pre-graph promotion world,
 // returning the prepared receipt (pre-graph fields) and the PromotionLineageID.
-func prepare(req PromoteRequest) (QuestionPromotionReceipt, string, error) {
+// It binds req.Proposal to the disposition's authority ruling (see
+// bindAuthorityRuling), so the record the transaction later writes is the one
+// that was validated here.
+func prepare(req *PromoteRequest) (QuestionPromotionReceipt, string, error) {
 	root := strings.TrimSpace(req.RepositoryRoot)
 	taskDir := strings.TrimSpace(req.TaskDirectory)
 	if root == "" || taskDir == "" || strings.TrimSpace(req.IdentityRoot) == "" {
@@ -161,6 +164,9 @@ func prepare(req PromoteRequest) (QuestionPromotionReceipt, string, error) {
 	}
 	if proj.Latest.ReceiptDigestSHA256 != d.ReceiptDigestSHA256 {
 		return QuestionPromotionReceipt{}, "", refusal(OutcomeStaleInput, "disposition is superseded by a later one")
+	}
+	if err := bindAuthorityRuling(&req.Proposal, d); err != nil {
+		return QuestionPromotionReceipt{}, "", err
 	}
 
 	// Verify the SEPARATE promotion actor + the exact governed promote operation.
@@ -205,7 +211,7 @@ func prepare(req PromoteRequest) (QuestionPromotionReceipt, string, error) {
 	}
 
 	// Effective scope must be a subset of the accepted disposition scope.
-	if err := boundScope(req, d); err != nil {
+	if err := boundScope(*req, d); err != nil {
 		return QuestionPromotionReceipt{}, "", err
 	}
 
@@ -248,6 +254,46 @@ func prepare(req PromoteRequest) (QuestionPromotionReceipt, string, error) {
 	}
 	rc.PromotionLineageID = lineageID
 	return rc, lineageID, nil
+}
+
+// AuthorityRulingFor is the authority_ruling reference a promoted record
+// carries: the exact disposition receipt it was promoted from.
+func AuthorityRulingFor(dispositionReceiptDigest string) string {
+	return "question_disposition:" + strings.TrimSpace(dispositionReceiptDigest)
+}
+
+// bindAuthorityRuling enforces the #385 contract between the human authority
+// ruling (the disposition) and the record that promotes it:
+//
+//   - the ruling's exclusions must be DECLARED. A disposition recorded without
+//     them is unknown -- never read as "no exclusions" -- and stays
+//     unpromotable until a disposition declaring them (an empty set for
+//     "none") supersedes it;
+//   - the proposal must declare them too, and EQUAL to the ruling's. Dropping
+//     or narrowing any one would promote "all X" from a ruling that said "all X
+//     except Y", so any difference is a scope refusal;
+//   - the proposal names this disposition as its authority_ruling (stamped when
+//     empty, refused when it names another).
+func bindAuthorityRuling(p *propose.Request, d questiondisposition.QuestionDispositionReceipt) error {
+	ruling := AuthorityRulingFor(d.ReceiptDigestSHA256)
+	switch strings.TrimSpace(p.AuthorityRuling) {
+	case "":
+		p.AuthorityRuling = ruling
+	case ruling:
+	default:
+		return refusal(OutcomeIneligibleDisposition, "proposal authority_ruling %q is not the disposition being promoted (%s)", p.AuthorityRuling, ruling)
+	}
+	declared := d.DeclaredExclusions()
+	if declared == nil {
+		return refusal(OutcomeIneligibleDisposition, "the disposition's exclusions are unknown (absent is never 'none'); record a disposition that declares them, [] for none, before promoting")
+	}
+	if p.Exclusions == nil {
+		return refusal(OutcomeIneligibleDisposition, "the proposal's exclusions are unknown; it must carry the ruling's exclusions verbatim ([] when the ruling declares none)")
+	}
+	if !closureprotocol.ExclusionsEqual(p.Exclusions, declared) {
+		return refusal(OutcomeScopeRefusal, "the proposal's exclusions differ from the ruling's: an exclusion was dropped or narrowed, which would weaken 'all X except Y' to 'all X'")
+	}
+	return nil
 }
 
 func boundScope(req PromoteRequest, d questiondisposition.QuestionDispositionReceipt) error {

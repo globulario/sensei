@@ -3,7 +3,11 @@
 package extractor
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+
 	"github.com/globulario/sensei/golang/architecture/adoption"
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/rdf"
 )
 
@@ -39,6 +43,7 @@ func emitAdoptionReceipt(e *rdf.Emitter, subj, class, id string, raw adoption.Re
 	for _, value := range receipt.RevocationConditions {
 		emitOptLit(e, subj, rdf.PropRevocationCondition, value)
 	}
+	emitAuthorityExclusions(e, subj, id, receipt)
 
 	if receipt.ArchitecturalPlane == "" {
 		return nil
@@ -48,4 +53,33 @@ func emitAdoptionReceipt(e *rdf.Emitter, subj, class, id string, raw adoption.Re
 		return nil
 	}
 	return emitGovernedArchitecturalPlane(e, subj, class, id, receipt.Status, receipt.ArchitecturalPlane, supersededBy)
+}
+
+// emitAuthorityExclusions compiles a human authority ruling's typed exclusions
+// (globulario/sensei#385). aw:exclusionsDeclared is emitted only when the set
+// was declared -- an empty declared set yields the marker and no exclusion
+// nodes, an unknown set yields neither -- so the graph keeps "excludes nothing"
+// and "nobody said" apart. Each exclusion is a typed node whose identity is the
+// node id plus a digest of the canonical exclusion, so it is stable across
+// rebuilds and independent of authoring order.
+func emitAuthorityExclusions(e *rdf.Emitter, subj, id string, receipt adoption.Receipt) {
+	emitOptLit(e, subj, rdf.PropAuthorityRuling, receipt.AuthorityRuling)
+	if receipt.Exclusions == nil {
+		return
+	}
+	e.Triple(subj, rdf.IRI(rdf.PropExclusionsDeclared), rdf.Lit("true"))
+	for _, ex := range *receipt.Exclusions {
+		sum := sha256.Sum256([]byte(closureprotocol.ExclusionKey(ex)))
+		node := rdf.MintIRI(rdf.ClassAuthorityExclusion, id+".exclusion."+hex.EncodeToString(sum[:6]))
+		e.Typed(node, rdf.ClassAuthorityExclusion)
+		e.Triple(subj, rdf.IRI(rdf.PropHasExclusion), node)
+		emitOptLit(e, node, rdf.PropExcludedOperation, string(ex.Operation))
+		emitOptLit(e, node, rdf.PropExcludedMechanism, string(ex.Mechanism))
+		for _, effect := range ex.Effects {
+			emitOptLit(e, node, rdf.PropExcludedEffect, string(effect))
+		}
+		for _, target := range ex.Targets {
+			emitOptLit(e, node, rdf.PropExcludedTarget, target)
+		}
+	}
 }

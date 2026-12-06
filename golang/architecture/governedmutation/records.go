@@ -4,14 +4,29 @@ package governedmutation
 
 import (
 	"bytes"
+	"fmt"
 	"strings"
 
 	yaml "gopkg.in/yaml.v3"
 
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/propose"
 )
 
 // ── canonical governed-record write shapes (ordered, omitempty) ─────────────
+
+// rulingFields carry a human authority ruling and its typed exclusions into the
+// governed record (globulario/sensei#385). Exclusions is a pointer so a declared
+// empty set renders as `exclusions: []` and an unknown one is omitted; the two
+// keys are the same ones adoption.Receipt reads back at import time.
+type rulingFields struct {
+	AuthorityRuling string                       `yaml:"authority_ruling,omitempty"`
+	Exclusions      *[]closureprotocol.Exclusion `yaml:"exclusions,omitempty"`
+}
+
+func rulingOf(p propose.Request) rulingFields {
+	return rulingFields{AuthorityRuling: p.AuthorityRuling, Exclusions: p.Exclusions}
+}
 
 type recordFiles struct {
 	Files []string `yaml:"files,omitempty"`
@@ -28,6 +43,7 @@ type failureModeRecord struct {
 	ForbiddenFix      []string     `yaml:"forbidden_fix,omitempty"`
 	Evidence          []string     `yaml:"evidence,omitempty"`
 	Contract          string       `yaml:"contract,omitempty"`
+	rulingFields      `yaml:",inline"`
 }
 
 type invariantRecord struct {
@@ -43,6 +59,7 @@ type invariantRecord struct {
 	RequiredTests       []string     `yaml:"required_tests,omitempty"`
 	Evidence            []string     `yaml:"evidence,omitempty"`
 	Contract            string       `yaml:"contract,omitempty"`
+	rulingFields        `yaml:",inline"`
 }
 
 type requiredTestProtects struct {
@@ -66,6 +83,7 @@ type forbiddenFixRecord struct {
 	Reason            string       `yaml:"reason,omitempty"`
 	Evidence          []string     `yaml:"evidence,omitempty"`
 	Contract          string       `yaml:"contract,omitempty"`
+	rulingFields      `yaml:",inline"`
 }
 
 type contractUnknownRecord struct {
@@ -78,6 +96,7 @@ type contractUnknownRecord struct {
 	SourceFiles      []string `yaml:"source_files,omitempty"`
 	Evidence         []string `yaml:"evidence,omitempty"`
 	Domain           string   `yaml:"domain,omitempty"`
+	rulingFields     `yaml:",inline"`
 }
 
 // appliedRepairRecord is the positive counterpart to forbiddenFixRecord: what
@@ -115,6 +134,7 @@ type decisionRecord struct {
 	Rejects            []string `yaml:"rejects,omitempty"`
 	SupportedEvidence  []string `yaml:"supported_by_evidence,omitempty"`
 	SourceFiles        []string `yaml:"source_files,omitempty"`
+	rulingFields       `yaml:",inline"`
 }
 
 // buildCanonicalItem builds the canonical write shape for a governed kind (or a
@@ -127,12 +147,14 @@ func buildCanonicalItem(p propose.Request, id string) interface{} {
 			ID: id, Title: p.Title, Severity: p.Severity, Description: p.Description,
 			Protects: files, RelatedInvariants: p.RelatedInvariants, RequiredTests: p.RequiredTests,
 			ForbiddenFix: p.ForbiddenFixes, Evidence: p.Evidence, Contract: p.Contract,
+			rulingFields: rulingOf(p),
 		}
 	case "invariant":
 		return invariantRecord{
 			ID: id, Title: p.Title, Severity: p.Severity, Status: "active", Description: p.Description,
 			Protects: files, RelatedFailureModes: p.RelatedFailures, RelatedInvariants: p.RelatedInvariants,
 			ForbiddenFixes: p.ForbiddenFixes, RequiredTests: p.RequiredTests, Evidence: p.Evidence, Contract: p.Contract,
+			rulingFields: rulingOf(p),
 		}
 	case "required_test":
 		return requiredTestRecord{
@@ -144,6 +166,7 @@ func buildCanonicalItem(p propose.Request, id string) interface{} {
 			ID: id, Title: p.Title, Summary: p.Description, Protects: files,
 			RelatedInvariants: p.RelatedInvariants, Reason: firstNonEmpty(p.Contract, p.Description),
 			Evidence: p.Evidence, Contract: p.Contract,
+			rulingFields: rulingOf(p),
 		}
 	case "decision":
 		status := p.Status
@@ -157,6 +180,7 @@ func buildCanonicalItem(p propose.Request, id string) interface{} {
 			DefinesContracts: p.DefinesContracts, AffectsComponents: p.AffectsComponents,
 			Mitigates: p.RelatedFailures, Rejects: p.ForbiddenFixes,
 			SupportedEvidence: p.SupportedEvidence, SourceFiles: p.SourceFiles,
+			rulingFields: rulingOf(p),
 		}
 	case "applied_repair":
 		return appliedRepairRecord{
@@ -170,6 +194,7 @@ func buildCanonicalItem(p propose.Request, id string) interface{} {
 			ID: id, Kind: "contract_unknown", Title: p.Title, Description: p.Description,
 			ProposedContract: p.ProposedContract, RevisionRequest: p.RevisionRequest,
 			SourceFiles: p.SourceFiles, Evidence: p.Evidence, Domain: p.Domain,
+			rulingFields: rulingOf(p),
 		}
 	}
 	return nil
@@ -202,6 +227,44 @@ func renderItem(item interface{}) (string, error) {
 		}
 	}
 	return b.String(), nil
+}
+
+// entryDigest is the semantic body digest of one record map. The canonical
+// digest drops empty lists, which would make a declared-empty exclusion set
+// (`exclusions: []`, "the ruling excludes nothing") indistinguishable from an
+// unknown one (key absent) -- and let an existing record with unknown
+// exclusions pass as an exact replay of one that declares none. The marker
+// keeps the two claims distinct; records without the key digest exactly as
+// before.
+func entryDigest(m map[string]any) (string, error) {
+	if v, ok := m["exclusions"]; ok && v != nil {
+		marked := make(map[string]any, len(m)+1)
+		for k, val := range m {
+			marked[k] = val
+		}
+		marked["exclusions_declared"] = true
+		m = marked
+	}
+	return closureprotocol.SemanticDigest(m)
+}
+
+// verifyRulingPreserved re-reads the rendered record and refuses it unless the
+// authority ruling and its exclusions survived verbatim. It is the guard
+// against a record shape that silently drops the slot: that would weaken
+// "all X except Y" to "all X" while reporting success.
+func verifyRulingPreserved(p propose.Request, itemText string) error {
+	if p.AuthorityRuling == "" && p.Exclusions == nil {
+		return nil
+	}
+	var items []rulingFields
+	if err := yaml.Unmarshal([]byte(itemText), &items); err != nil || len(items) != 1 {
+		return fmt.Errorf("rendered record does not re-read: %v", err)
+	}
+	got := items[0]
+	if got.AuthorityRuling != p.AuthorityRuling || !closureprotocol.ExclusionsEqual(got.Exclusions, p.Exclusions) {
+		return fmt.Errorf("the %s record does not carry the authority ruling and its exclusions verbatim", p.Kind)
+	}
+	return nil
 }
 
 // itemAsMap renders a record to canonical YAML then decodes it to a map, so its

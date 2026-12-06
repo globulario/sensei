@@ -81,6 +81,9 @@ aw:Contract   a owl:Class ; rdfs:label "Contract" ;
 aw:Decision   a owl:Class ; rdfs:label "Architecture Decision" ;
     rdfs:comment "An accepted architectural decision record. Captures rationale and links to invariants it protects." .
 
+aw:AuthorityExclusion a owl:Class ; rdfs:label "Authority Exclusion" ;
+    rdfs:comment "One typed carve-out from a human authority ruling (all X except this): an operation kind, optional mechanism kind, outward effect kinds, and targets. Never prose (globulario/sensei#385)." .
+
 aw:Guardrail  a owl:Class ; rdfs:label "Operational Guardrail" ;
     rdfs:comment "A named operational boundary with priority and status; guards specific invariants." .
 
@@ -772,6 +775,20 @@ aw:corroborationKind a owl:DatatypeProperty ; rdfs:label "corroboration kind" ;
     rdfs:comment "Any adopted knowledge node → string. Independent source-kind class supporting adoption." ; rdfs:range xsd:string .
 aw:revocationCondition a owl:DatatypeProperty ; rdfs:label "revocation condition" ;
     rdfs:comment "Any adopted knowledge node → string. Explicit condition that invalidates or supersedes the adoption." ; rdfs:range xsd:string .
+aw:authorityRuling a owl:DatatypeProperty ; rdfs:label "authority ruling" ;
+    rdfs:comment "Governed node → string. Reference to the human authority ruling (resolution) this node carries; its exclusions must be declared before it is promotable." ; rdfs:range xsd:string .
+aw:exclusionsDeclared a owl:DatatypeProperty ; rdfs:label "exclusions declared" ;
+    rdfs:comment "Governed node → \"true\". The node's authority ruling declared its exclusion set (possibly empty). Absence means the exclusions are UNKNOWN, never that there are none." ; rdfs:range xsd:string .
+aw:hasExclusion a owl:ObjectProperty ; rdfs:label "has exclusion" ;
+    rdfs:comment "Governed node → AuthorityExclusion. One typed exclusion of the node's authority ruling." .
+aw:excludedOperation a owl:DatatypeProperty ; rdfs:label "excluded operation" ;
+    rdfs:comment "AuthorityExclusion → string. closure-protocol operation kind: read | create | modify | delete | rename | execute | migrate | rebuild | observe | dispose | promote | complete." ; rdfs:range xsd:string .
+aw:excludedMechanism a owl:DatatypeProperty ; rdfs:label "excluded mechanism" ;
+    rdfs:comment "AuthorityExclusion → string. Optional closure-protocol mechanism kind narrowing the excluded operation." ; rdfs:range xsd:string .
+aw:excludedEffect a owl:DatatypeProperty ; rdfs:label "excluded effect" ;
+    rdfs:comment "AuthorityExclusion → string. Closure-protocol effect kind: push | remote_publication | deploy | message | outward." ; rdfs:range xsd:string .
+aw:excludedTarget a owl:DatatypeProperty ; rdfs:label "excluded target" ;
+    rdfs:comment "AuthorityExclusion → string. A repository path or other concrete target the exclusion applies to." ; rdfs:range xsd:string .
 aw:supersededBy a owl:ObjectProperty ; rdfs:label "superseded by" ;
     rdfs:comment "Any node → node. The replacement that supersedes this node." .
 aw:conflictsWith a owl:ObjectProperty ; rdfs:label "conflicts with" ;

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	cp "github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 )
@@ -25,6 +26,7 @@ func seedPromotableCLI(t *testing.T) (dispCLIEnv, string) {
 		TaskDirectory: env.TaskDir, RepositoryRoot: env.Repo, IdentityRoot: identity.Root(env.Repo),
 		QuestionID: qid, Disposition: qd.DispositionAnswered, Reusability: qd.ReusabilityReusableCandidate,
 		Rationale: "the intended basis is X", AnswerID: "answer.1", AnswerBytes: []byte("the intended basis is X"),
+		Exclusions: &[]cp.Exclusion{},
 	})
 	if err != nil {
 		t.Fatalf("disposition prepare: %v", err)
@@ -54,6 +56,7 @@ func promoteArgs(env dispCLIEnv, disp string) []string {
 		"-kind", "invariant", "-id", "invariant.promoted.reload_validates",
 		"-title", "Reload validates before serving", "-description", "promoted from an accepted architect answer",
 		"-source-file", "golang/server/reload.go", "-related-failure", "failure.x",
+		"-exclusions", "[]",
 		"-format", "json",
 	}
 }
@@ -114,6 +117,49 @@ func TestCLIPromoteRefusalsRenderDistinctly(t *testing.T) {
 	_ = json.Unmarshal([]byte(out3), &o3)
 	if o3.Outcome != "authority_refusal" {
 		t.Fatalf("outcome = %s, want authority_refusal", o3.Outcome)
+	}
+}
+
+// TestCLIPromoteWithoutExclusionsIsRefused: omitting -exclusions leaves them
+// UNKNOWN, never "none" (#385), so the promotion is a typed refusal that writes
+// nothing; '-exclusions []' is a declaration and is what the happy path uses.
+func TestCLIPromoteWithoutExclusionsIsRefused(t *testing.T) {
+	env, disp := seedPromotableCLI(t)
+	var args []string
+	for i := 0; i < len(promoteArgs(env, disp)); i++ {
+		a := promoteArgs(env, disp)[i]
+		if a == "-exclusions" {
+			i++ // drop the flag and its value
+			continue
+		}
+		args = append(args, a)
+	}
+	out, code := capturePromote(t, args)
+	if code != 3 {
+		t.Fatalf("exit = %d, want 3 (typed refusal)\n%s", code, out)
+	}
+	var o promoteOutput
+	_ = json.Unmarshal([]byte(out), &o)
+	if o.Outcome != "ineligible_disposition" {
+		t.Fatalf("outcome = %s, want ineligible_disposition", o.Outcome)
+	}
+	data, _ := os.ReadFile(filepath.Join(env.Repo, "docs", "awareness", "invariants.yaml"))
+	if strings.Contains(string(data), "invariant.promoted.reload_validates") {
+		t.Fatal("a promotion with unknown exclusions wrote governed source")
+	}
+}
+
+func TestParseExclusionsJSONDeclares(t *testing.T) {
+	ex, err := parseExclusionsJSON("[]")
+	if err != nil || ex == nil || len(*ex) != 0 {
+		t.Fatalf("'[]' must declare an empty set, got %v, %v", ex, err)
+	}
+	ex, err = parseExclusionsJSON(`[{"operation":"execute","effects":["push","deploy"]}]`)
+	if err != nil || ex == nil || len(*ex) != 1 || (*ex)[0].Operation != "execute" {
+		t.Fatalf("typed exclusion not parsed: %v, %v", ex, err)
+	}
+	if _, err := parseExclusionsJSON(`[{"operation":"execute","note":"no push"}]`); err == nil {
+		t.Fatal("an unknown field (a prose side channel) was accepted")
 	}
 }
 

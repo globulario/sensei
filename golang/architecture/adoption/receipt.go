@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 )
 
 const (
@@ -42,6 +44,13 @@ type Receipt struct {
 	CorroborationKinds   []string `json:"corroboration_kinds,omitempty" yaml:"corroboration_kinds,omitempty"`
 	RevocationConditions []string `json:"revocation_conditions,omitempty" yaml:"revocation_conditions,omitempty"`
 	Limitations          []string `json:"limitations,omitempty" yaml:"limitations,omitempty"`
+
+	// AuthorityRuling references the human authority ruling this node carries,
+	// and Exclusions are that ruling's typed carve-outs (globulario/sensei#385).
+	// Exclusions is a pointer on purpose: nil means UNKNOWN, a non-nil empty
+	// list means the ruling declared that it excludes nothing.
+	AuthorityRuling string                       `json:"authority_ruling,omitempty" yaml:"authority_ruling,omitempty"`
+	Exclusions      *[]closureprotocol.Exclusion `json:"exclusions,omitempty" yaml:"exclusions,omitempty"`
 }
 
 var (
@@ -77,6 +86,8 @@ func Normalize(in Receipt) Receipt {
 	out.CorroborationKinds = normalizeList(out.CorroborationKinds)
 	out.RevocationConditions = normalizeList(out.RevocationConditions)
 	out.Limitations = normalizeList(out.Limitations)
+	out.AuthorityRuling = strings.TrimSpace(out.AuthorityRuling)
+	out.Exclusions = closureprotocol.NormalizeExclusions(out.Exclusions)
 	return out
 }
 
@@ -95,6 +106,10 @@ func ValidateValues(in Receipt) error {
 		if _, err := time.Parse(time.RFC3339Nano, r.DecisionTimestamp); err != nil {
 			errs = append(errs, "decision_timestamp must be RFC3339")
 		}
+	}
+	errs = append(errs, closureprotocol.ValidateExclusions(r.Exclusions)...)
+	if r.Exclusions != nil && r.AuthorityRuling == "" {
+		errs = append(errs, "exclusions require authority_ruling: they are carve-outs of a human authority ruling")
 	}
 	if len(errs) > 0 {
 		sort.Strings(errs)

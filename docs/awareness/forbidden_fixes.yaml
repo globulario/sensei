@@ -864,3 +864,9 @@ forbidden_fixes:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: In a task, a recorded architect answer is adjudicated only by a question_disposition_recorded receipt from the question-disposition owner under a verified identity and grant; never by an acceptance message, the dialogue governance field, or an unverified command.
     contract: In a task, a recorded architect answer is adjudicated only by a question_disposition_recorded receipt from the question-disposition owner under a verified identity and grant; never by an acceptance message, the dialogue governance field, or an unverified command.
+  - id: forbidden_fix.sensei.read_absent_ruling_exclusions_as_none
+    title: Treat absent authority-ruling exclusions as 'no exclusions', or encode exclusions in prose
+    summary: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).
+    related_invariants:
+      - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+    reason: Defaulting a missing exclusion set to empty, or writing 'except push/deploy' into proposed_contract or the rationale for later parsing, turns 'all X except Y' back into 'all X' without any error. Absent must stay unknown and keep the ruling unpromotable. The exclusions must stay typed (closureprotocol.Exclusion).

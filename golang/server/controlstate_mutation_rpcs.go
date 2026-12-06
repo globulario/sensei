@@ -84,6 +84,7 @@ func dispositionInputFromProto(pin *awarenesspb.ArchitectureDispositionInput) (d
 		actor: pin.GetActorIdentity(), disposition: disp, reusability: reuse,
 		rationale: pin.GetRationale(), answerID: pin.GetAnswerId(), answerBytes: pin.GetAnswerBytes(),
 		scopeDomain: pin.GetEffectiveScopeDomain(), scopeFiles: pin.GetEffectiveScopeFiles(), evidence: pin.GetEvidenceRefs(),
+		exclusions: exclusionsFromProto(pin.GetExclusions()),
 	}, nil
 }
 

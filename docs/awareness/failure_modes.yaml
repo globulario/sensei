@@ -2410,3 +2410,18 @@ failure_modes:
       - 'globulario/sensei#392: R-CLOSURE-01 self-admission task.bugfix.91d28cf3ba56 left answer question.3db9115835032309 recorded and never adjudicated'
       - 'globulario/sensei#392 comment: PERSONA G0 task.feature.0494edc71346 had three recorded answers; next action advance_convergence returned replay_no_new_iteration'
     contract: Every adjudication of an architect answer in a task is a question_disposition_recorded event appended by the question-disposition owner under a verified identity and grant.sensei.question_disposition, at the result stage or before mutation; a recorded-but-unadjudicated answer is named as an adjudication obligation, never treated as delivered; adjudication is never inferred from an acceptance message or the dialogue governance field.
+  - id: failure.sensei.an_authority_ruling_exclusion_was_dropped_and_all_x_except_y_widened_to_all_x
+    title: An authority ruling's exclusion was dropped in transit and 'all X except Y' widened to 'all X'
+    severity: critical
+    description: Only positive scope (source_files) and prose could carry a human authority ruling. An exclusion had no typed slot, so a producer that turned the ruling into a proposal dropped it without error. Any absent field also read as 'no exclusions'.
+    protects:
+      files:
+        - golang/propose/propose.go
+        - golang/architecture/questionpromotion/promote.go
+    related_invariants:
+      - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+    required_tests:
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesRulingWithUnknownExclusions
+      - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
+    evidence:
+      - 'Sensei Code ruling 156: the internal checkpoint publish was authorized with push, remote publication, deploy and messaging excluded. The staged contract_unknown proposal said only ''Authorize'' (#385).'

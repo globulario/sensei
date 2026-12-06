@@ -19,6 +19,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 )
 
 // Request is one proposed feedback entry. Field tags match the CLI's JSON/YAML
@@ -64,6 +66,16 @@ type Request struct {
 	Contract         string `json:"contract,omitempty" yaml:"contract,omitempty"`
 	ProposedContract string `json:"proposed_contract,omitempty" yaml:"proposed_contract,omitempty"`
 	RevisionRequest  string `json:"revision_request,omitempty" yaml:"revision_request,omitempty"`
+
+	// AuthorityRuling references the human authority ruling (resolution) this
+	// entry carries -- an external ruling id, or the question disposition it was
+	// promoted from. Setting it is what makes Exclusions mandatory before the
+	// entry may become governed knowledge (globulario/sensei#385).
+	AuthorityRuling string `json:"authority_ruling,omitempty" yaml:"authority_ruling,omitempty"`
+	// Exclusions are the ruling's typed carve-outs ("all X except Y"). The
+	// pointer is the contract: nil is UNKNOWN, a non-nil empty list declares
+	// that the ruling excludes nothing. Absent is never read as "none".
+	Exclusions *[]closureprotocol.Exclusion `json:"exclusions,omitempty" yaml:"exclusions,omitempty"`
 }
 
 // Attribution names one change a failure is explicitly attributed to.
@@ -150,6 +162,8 @@ func Normalize(r *Request) {
 	r.AffectsComponents = cleanList(r.AffectsComponents)
 	r.SupportedEvidence = cleanList(r.SupportedEvidence)
 	r.SurvivalEvidence = cleanList(r.SurvivalEvidence)
+	r.AuthorityRuling = strings.TrimSpace(r.AuthorityRuling)
+	r.Exclusions = closureprotocol.NormalizeExclusions(r.Exclusions)
 }
 
 // Validate enforces the contract-first rules. An empty slice means the request
@@ -171,6 +185,7 @@ func Validate(r Request) []string {
 		// the graph that nobody defined.
 		errs = append(errs, "introduced_by is only accepted on failure_mode; what it asserts for "+quote(r.Kind)+" is undefined")
 	}
+	errs = append(errs, validateAuthorityRuling(r)...)
 	if r.Title == "" {
 		errs = append(errs, "title is required")
 	}
@@ -287,6 +302,38 @@ func Validate(r Request) []string {
 	return errs
 }
 
+// rulingKinds are the kinds whose governed record has a slot for an authority
+// ruling and its exclusions. required_test and applied_repair have none: what a
+// ruling would mean on them is undefined, and a record that silently dropped
+// the exclusions would turn "all X except Y" into "all X".
+var rulingKinds = map[string]bool{
+	"failure_mode": true, "invariant": true, "forbidden_fix": true, "decision": true, "contract_unknown": true,
+}
+
+func validateAuthorityRuling(r Request) []string {
+	var errs []string
+	if r.Exclusions != nil && r.AuthorityRuling == "" {
+		errs = append(errs, "exclusions require authority_ruling: they are carve-outs of a human authority ruling, and mean nothing without one")
+	}
+	if (r.AuthorityRuling != "" || r.Exclusions != nil) && !rulingKinds[r.Kind] {
+		errs = append(errs, "authority_ruling/exclusions are not accepted on "+quote(r.Kind)+"; its record has no slot to carry them")
+	}
+	return append(errs, closureprotocol.ValidateExclusions(r.Exclusions)...)
+}
+
+// ValidatePromotable is the extra gate for an entry about to become governed
+// knowledge (a direct governed write or a promotion). An entry carrying an
+// authority ruling whose exclusions are unknown is refused: until the ruling's
+// exclusions are declared -- [] for none -- nobody can tell whether "all X"
+// was really "all X except Y". A review-queue candidate is not authority and
+// may carry unknown exclusions; it simply stays unpromotable.
+func ValidatePromotable(r Request) []string {
+	if r.AuthorityRuling != "" && r.Exclusions == nil {
+		return []string{"authority_ruling " + quote(r.AuthorityRuling) + " has unknown exclusions (absent means unknown, never 'none'); declare them explicitly, [] for none, before it can become governed knowledge"}
+	}
+	return nil
+}
+
 // Candidate is a rendered review-queue entry: the repo-relative path it should
 // be written to, the file content, and the node ids it declares.
 type Candidate struct {
@@ -327,6 +374,9 @@ type candidateRequest struct {
 	Contract           string        `yaml:"contract,omitempty"`
 	ProposedContract   string        `yaml:"proposed_contract,omitempty"`
 	RevisionRequest    string        `yaml:"revision_request,omitempty"`
+	// Pointer: nil (unknown) is omitted, a declared empty set renders as [].
+	AuthorityRuling string                       `yaml:"authority_ruling,omitempty"`
+	Exclusions      *[]closureprotocol.Exclusion `yaml:"exclusions,omitempty"`
 }
 
 type candidateEntry struct {
@@ -386,6 +436,8 @@ func candidateRequestFromRequest(r Request) candidateRequest {
 		Contract:           r.Contract,
 		ProposedContract:   r.ProposedContract,
 		RevisionRequest:    r.RevisionRequest,
+		AuthorityRuling:    r.AuthorityRuling,
+		Exclusions:         r.Exclusions,
 	}
 }
 

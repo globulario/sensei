@@ -550,6 +550,8 @@ you review and commit.** This is the supported write path; it is contract-first
 | `--contract` | — | the contract violated or clarified |
 | `--proposed-contract` | — | (`contract_unknown`) the contract you propose |
 | `--revision-request` | — | (`contract_unknown`) request to revise an existing contract |
+| `--authority-ruling` | — | reference to the human authority ruling the entry carries (not on `required_test` / `applied_repair`) |
+| `--exclusions` | unknown | the ruling's typed exclusions as a JSON array, e.g. `'[{"operation":"execute","effects":["push","deploy"]}]'`. `'[]'` declares that the ruling excludes nothing. Omitting the flag leaves them **unknown**, never "none". A governed (non-candidate) entry with a ruling is refused until they are declared. |
 | `--source-file` (rep.) | — | source file the entry anchors to |
 | `--related-invariant` (rep.) | — | related invariant id |
 | `--related-failure` (rep.) | — | related failure_mode id |

@@ -4374,6 +4374,17 @@ test_symbols:
     package: main
     language: go
     doc: "TestCLIPromoteRefusalsRenderDistinctly: ineligible and unauthorized refuse with\ndistinct outcomes and a non-zero refusal exit code, before any mutation."
+  - id: cmd/awg/cmd_promote_answer_test.go:TestCLIPromoteWithoutExclusionsIsRefused
+    file: cmd/awg/cmd_promote_answer_test.go
+    symbol: TestCLIPromoteWithoutExclusionsIsRefused
+    package: main
+    language: go
+    doc: "TestCLIPromoteWithoutExclusionsIsRefused: omitting -exclusions leaves them\nUNKNOWN, never \"none\" (#385), so the promotion is a typed refusal that writes\nnothing; '-exclusions []' is a declaration and is what the happy path uses."
+  - id: cmd/awg/cmd_promote_answer_test.go:TestParseExclusionsJSONDeclares
+    file: cmd/awg/cmd_promote_answer_test.go
+    symbol: TestParseExclusionsJSONDeclares
+    package: main
+    language: go
   - id: cmd/awg/cmd_promote_meta_test.go:TestArchitectAnswerCannotBePromotionTarget
     file: cmd/awg/cmd_promote_meta_test.go
     symbol: TestArchitectAnswerCannotBePromotionTarget
@@ -16909,6 +16920,32 @@ test_symbols:
     package: governedmutation
     language: go
     doc: "The general guard: a composed document that would not parse is never written,\nwhatever the cause. This is what makes the class closed rather than the one\nknown shape patched — the original bug survived because the write was never\nverified, not because the transform was hard to spot."
+  - id: golang/architecture/governedmutation/exclusions_test.go:TestCandidateMayCarryUnknownExclusions
+    file: golang/architecture/governedmutation/exclusions_test.go
+    symbol: TestCandidateMayCarryUnknownExclusions
+    package: governedmutation_test
+    language: go
+  - id: golang/architecture/governedmutation/exclusions_test.go:TestDeclaredEmptyExclusionsNeverReplayUnknown
+    file: golang/architecture/governedmutation/exclusions_test.go
+    symbol: TestDeclaredEmptyExclusionsNeverReplayUnknown
+    package: governedmutation_test
+    language: go
+    doc: "An explicit [] and an absent set are different claims. A hand-authored record\nwhose ruling has unknown exclusions must not be mistaken for an exact replay\nof a proposal that declares none -- the semantic digest drops empty lists, so\nwithout an explicit marker the two would collide."
+  - id: golang/architecture/governedmutation/exclusions_test.go:TestGovernedRecordCarriesExclusionsVerbatim
+    file: golang/architecture/governedmutation/exclusions_test.go
+    symbol: TestGovernedRecordCarriesExclusionsVerbatim
+    package: governedmutation_test
+    language: go
+  - id: golang/architecture/governedmutation/exclusions_test.go:TestGovernedRecordKeepsExplicitEmptyExclusions
+    file: golang/architecture/governedmutation/exclusions_test.go
+    symbol: TestGovernedRecordKeepsExplicitEmptyExclusions
+    package: governedmutation_test
+    language: go
+  - id: golang/architecture/governedmutation/exclusions_test.go:TestGovernedWriteRefusesUnknownExclusionsOnARuling
+    file: golang/architecture/governedmutation/exclusions_test.go
+    symbol: TestGovernedWriteRefusesUnknownExclusionsOnARuling
+    package: governedmutation_test
+    language: go
   - id: golang/architecture/governedmutation/owner_test.go:TestApplyRoutesEveryGovernedKind
     file: golang/architecture/governedmutation/owner_test.go
     symbol: TestApplyRoutesEveryGovernedKind
@@ -20799,6 +20836,12 @@ test_symbols:
     package: questiondisposition_test
     language: go
     doc: "(1) The verified owner adjudicates a pre-mutation answer, and the decision\ndischarges the question blocker once it is folded into the task's view."
+  - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationDispositionDeclaresExclusions
+    file: golang/architecture/questiondisposition/premutation_test.go
+    symbol: TestPreMutationDispositionDeclaresExclusions
+    package: questiondisposition_test
+    language: go
+    doc: "A pre-mutation ruling (#392) records the same typed exclusions (#385) as a\nresult-stage one: declared ones survive, an explicit empty set is declared\n\"none\", and an omitted set stays unknown -- never read as \"none\"."
   - id: golang/architecture/questiongen/closure_liveness_test.go:TestCurrentSourceDerivedClaimClosesWithoutAQuestion
     file: golang/architecture/questiongen/closure_liveness_test.go
     symbol: TestCurrentSourceDerivedClaimClosesWithoutAQuestion
@@ -21032,6 +21075,42 @@ test_symbols:
     package: questionpromotion
     language: go
     doc: "The converse: repository-mutation authority does not promote knowledge."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionAcceptsExplicitEmptyExclusions
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionAcceptsExplicitEmptyExclusions
+    package: questionpromotion
+    language: go
+    doc: "An explicit empty set is a declaration (\"this ruling excludes nothing\") and\nis promotable; it lands as an explicit empty set, not as absence."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionPreservesExclusionsVerbatim
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionPreservesExclusionsVerbatim
+    package: questionpromotion
+    language: go
+    doc: "The ruling's exclusions land in the promoted governed record verbatim,\nbound to the ruling that declared them."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionRefusesDroppedOrNarrowedExclusions
+    package: questionpromotion
+    language: go
+    doc: "\"All X except Y\" must never be weakened to \"all X\": a proposal that drops or\nnarrows any exclusion of its ruling is refused."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesForeignAuthorityRuling
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionRefusesForeignAuthorityRuling
+    package: questionpromotion
+    language: go
+    doc: "A proposal may not claim a ruling other than the disposition being promoted."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesProposalWithUnknownExclusions
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionRefusesProposalWithUnknownExclusions
+    package: questionpromotion
+    language: go
+    doc: "A proposal that omits the exclusions its ruling declared is unknown, and is\nrefused rather than read as \"no exclusions\"."
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesRulingWithUnknownExclusions
+    file: golang/architecture/questionpromotion/exclusions_test.go
+    symbol: TestPromotionRefusesRulingWithUnknownExclusions
+    package: questionpromotion
+    language: go
+    doc: "Absent exclusions on the authority ruling are UNKNOWN, never \"none\": the\nruling stays unpromotable."
   - id: golang/architecture/questionpromotion/final_test.go:TestAuthorityNonCollapse
     file: golang/architecture/questionpromotion/final_test.go
     symbol: TestAuthorityNonCollapse
@@ -26956,6 +27035,17 @@ test_symbols:
     package: extractor_test
     language: go
     doc: "Typed node + every field family emits its dedicated predicate."
+  - id: golang/extractor/authority_exclusions_import_test.go:TestAuthorityExclusionsAbsentVersusEmptyInTheGraph
+    file: golang/extractor/authority_exclusions_import_test.go
+    symbol: TestAuthorityExclusionsAbsentVersusEmptyInTheGraph
+    package: extractor_test
+    language: go
+    doc: "Declared-empty is visible in the graph (declared, no exclusion nodes);\nunknown leaves no declaration at all, so a query can tell them apart."
+  - id: golang/extractor/authority_exclusions_import_test.go:TestAuthorityExclusionsFlowIntoTheGraph
+    file: golang/extractor/authority_exclusions_import_test.go
+    symbol: TestAuthorityExclusionsFlowIntoTheGraph
+    package: extractor_test
+    language: go
   - id: golang/extractor/authority_policy_yaml_import_test.go:TestActorRoles_DetectedByTopLevelKey
     file: golang/extractor/authority_policy_yaml_import_test.go
     symbol: TestActorRoles_DetectedByTopLevelKey
@@ -29188,6 +29278,26 @@ test_symbols:
     package: propose
     language: go
     doc: "The survival evidence must survive normalization into the candidate document —\na required field that is silently dropped on the way to disk would make the\nrequirement theatre."
+  - id: golang/propose/exclusions_test.go:TestExclusions_ExplicitEmptyIsDistinctFromAbsent
+    file: golang/propose/exclusions_test.go
+    symbol: TestExclusions_ExplicitEmptyIsDistinctFromAbsent
+    package: propose
+    language: go
+  - id: golang/propose/exclusions_test.go:TestExclusions_JSONPreservesAbsentVersusEmpty
+    file: golang/propose/exclusions_test.go
+    symbol: TestExclusions_JSONPreservesAbsentVersusEmpty
+    package: propose
+    language: go
+  - id: golang/propose/exclusions_test.go:TestExclusions_RoundTripThroughCandidateYAML
+    file: golang/propose/exclusions_test.go
+    symbol: TestExclusions_RoundTripThroughCandidateYAML
+    package: propose
+    language: go
+  - id: golang/propose/exclusions_test.go:TestExclusions_ValidationIsTyped
+    file: golang/propose/exclusions_test.go
+    symbol: TestExclusions_ValidationIsTyped
+    package: propose
+    language: go
   - id: golang/propose/introduced_by_test.go:TestAFailureMayNameMoreThanOneIntroducingChange
     file: golang/propose/introduced_by_test.go
     symbol: TestAFailureMayNameMoreThanOneIntroducingChange
@@ -32750,6 +32860,12 @@ test_symbols:
     package: main
     language: go
     doc: "A write path outside any Sensei checkout has no owner to compare against."
+  - id: golang/server/propose_exclusions_test.go:TestPropose_AuthorityExclusionsCrossTheWire
+    file: golang/server/propose_exclusions_test.go
+    symbol: TestPropose_AuthorityExclusionsCrossTheWire
+    package: main
+    language: go
+    doc: "The Propose RPC (what MCP awareness_propose calls) carries an authority\nruling's typed exclusions over the wire and keeps the #385 tri-state: an\nunset set is unknown, an empty set is declared-empty, items are typed."
   - id: golang/server/propose_test.go:TestPropose_AcceptsAndWritesCandidate
     file: golang/server/propose_test.go
     symbol: TestPropose_AcceptsAndWritesCandidate

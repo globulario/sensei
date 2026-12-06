@@ -6647,6 +6647,127 @@ func (x *EditCheckResponse) GetAuthority() *GraphAuthority {
 	return nil
 }
 
+// AuthorityExclusion is one typed carve-out of a human authority ruling ("all X
+// except this"; globulario/sensei#385). Values are the closure-protocol
+// vocabularies, never prose: operation is an OperationKind (required),
+// mechanism an optional MechanismKind, effects are EffectKinds
+// (push | remote_publication | deploy | message | outward), targets are paths
+// or other concrete targets.
+type AuthorityExclusion struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Operation     string                 `protobuf:"bytes,1,opt,name=operation,proto3" json:"operation,omitempty"`
+	Mechanism     string                 `protobuf:"bytes,2,opt,name=mechanism,proto3" json:"mechanism,omitempty"`
+	Effects       []string               `protobuf:"bytes,3,rep,name=effects,proto3" json:"effects,omitempty"`
+	Targets       []string               `protobuf:"bytes,4,rep,name=targets,proto3" json:"targets,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthorityExclusion) Reset() {
+	*x = AuthorityExclusion{}
+	mi := &file_awareness_graph_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthorityExclusion) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthorityExclusion) ProtoMessage() {}
+
+func (x *AuthorityExclusion) ProtoReflect() protoreflect.Message {
+	mi := &file_awareness_graph_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthorityExclusion.ProtoReflect.Descriptor instead.
+func (*AuthorityExclusion) Descriptor() ([]byte, []int) {
+	return file_awareness_graph_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *AuthorityExclusion) GetOperation() string {
+	if x != nil {
+		return x.Operation
+	}
+	return ""
+}
+
+func (x *AuthorityExclusion) GetMechanism() string {
+	if x != nil {
+		return x.Mechanism
+	}
+	return ""
+}
+
+func (x *AuthorityExclusion) GetEffects() []string {
+	if x != nil {
+		return x.Effects
+	}
+	return nil
+}
+
+func (x *AuthorityExclusion) GetTargets() []string {
+	if x != nil {
+		return x.Targets
+	}
+	return nil
+}
+
+// AuthorityExclusionSet wraps the exclusions so their PRESENCE is on the wire:
+// an unset set means the exclusions are UNKNOWN, a set with no items declares
+// that the ruling excludes nothing. Absent is never read as "no exclusions".
+type AuthorityExclusionSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Items         []*AuthorityExclusion  `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthorityExclusionSet) Reset() {
+	*x = AuthorityExclusionSet{}
+	mi := &file_awareness_graph_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthorityExclusionSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthorityExclusionSet) ProtoMessage() {}
+
+func (x *AuthorityExclusionSet) ProtoReflect() protoreflect.Message {
+	mi := &file_awareness_graph_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthorityExclusionSet.ProtoReflect.Descriptor instead.
+func (*AuthorityExclusionSet) Descriptor() ([]byte, []int) {
+	return file_awareness_graph_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *AuthorityExclusionSet) GetItems() []*AuthorityExclusion {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
 // ProposeRequest mirrors the CLI's typed feedback payload. Field names match
 // the shared propose.Request so validation is identical across surfaces.
 type ProposeRequest struct {
@@ -6672,13 +6793,18 @@ type ProposeRequest struct {
 	// is not admission — the two claims stay separate fields so the distinction
 	// is enforceable at validation rather than advisory.
 	SurvivalEvidence []string `protobuf:"bytes,17,rep,name=survival_evidence,json=survivalEvidence,proto3" json:"survival_evidence,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// authority_ruling references the human authority ruling this entry carries.
+	// When set, the entry stays unpromotable until `exclusions` is declared.
+	AuthorityRuling string `protobuf:"bytes,18,opt,name=authority_ruling,json=authorityRuling,proto3" json:"authority_ruling,omitempty"`
+	// exclusions are the ruling's typed carve-outs; unset = unknown.
+	Exclusions    *AuthorityExclusionSet `protobuf:"bytes,19,opt,name=exclusions,proto3" json:"exclusions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ProposeRequest) Reset() {
 	*x = ProposeRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[38]
+	mi := &file_awareness_graph_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6690,7 +6816,7 @@ func (x *ProposeRequest) String() string {
 func (*ProposeRequest) ProtoMessage() {}
 
 func (x *ProposeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[38]
+	mi := &file_awareness_graph_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6703,7 +6829,7 @@ func (x *ProposeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeRequest.ProtoReflect.Descriptor instead.
 func (*ProposeRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{38}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *ProposeRequest) GetKind() string {
@@ -6825,6 +6951,20 @@ func (x *ProposeRequest) GetSurvivalEvidence() []string {
 	return nil
 }
 
+func (x *ProposeRequest) GetAuthorityRuling() string {
+	if x != nil {
+		return x.AuthorityRuling
+	}
+	return ""
+}
+
+func (x *ProposeRequest) GetExclusions() *AuthorityExclusionSet {
+	if x != nil {
+		return x.Exclusions
+	}
+	return nil
+}
+
 type ProposeResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Status ProposeStatus          `protobuf:"varint,1,opt,name=status,proto3,enum=globular.awareness_graph.ProposeStatus" json:"status,omitempty"`
@@ -6842,7 +6982,7 @@ type ProposeResponse struct {
 
 func (x *ProposeResponse) Reset() {
 	*x = ProposeResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[39]
+	mi := &file_awareness_graph_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6854,7 +6994,7 @@ func (x *ProposeResponse) String() string {
 func (*ProposeResponse) ProtoMessage() {}
 
 func (x *ProposeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[39]
+	mi := &file_awareness_graph_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6867,7 +7007,7 @@ func (x *ProposeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposeResponse.ProtoReflect.Descriptor instead.
 func (*ProposeResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{39}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ProposeResponse) GetStatus() ProposeStatus {
@@ -6926,7 +7066,7 @@ type ReferenceSitesRequest struct {
 
 func (x *ReferenceSitesRequest) Reset() {
 	*x = ReferenceSitesRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[40]
+	mi := &file_awareness_graph_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6938,7 +7078,7 @@ func (x *ReferenceSitesRequest) String() string {
 func (*ReferenceSitesRequest) ProtoMessage() {}
 
 func (x *ReferenceSitesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[40]
+	mi := &file_awareness_graph_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6951,7 +7091,7 @@ func (x *ReferenceSitesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferenceSitesRequest.ProtoReflect.Descriptor instead.
 func (*ReferenceSitesRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{40}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *ReferenceSitesRequest) GetSymbolIds() []string {
@@ -6980,7 +7120,7 @@ type ReferenceFamily struct {
 
 func (x *ReferenceFamily) Reset() {
 	*x = ReferenceFamily{}
-	mi := &file_awareness_graph_proto_msgTypes[41]
+	mi := &file_awareness_graph_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6992,7 +7132,7 @@ func (x *ReferenceFamily) String() string {
 func (*ReferenceFamily) ProtoMessage() {}
 
 func (x *ReferenceFamily) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[41]
+	mi := &file_awareness_graph_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7005,7 +7145,7 @@ func (x *ReferenceFamily) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferenceFamily.ProtoReflect.Descriptor instead.
 func (*ReferenceFamily) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{41}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *ReferenceFamily) GetSymbolId() string {
@@ -7033,7 +7173,7 @@ type ReferenceSitesResponse struct {
 
 func (x *ReferenceSitesResponse) Reset() {
 	*x = ReferenceSitesResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[42]
+	mi := &file_awareness_graph_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7045,7 +7185,7 @@ func (x *ReferenceSitesResponse) String() string {
 func (*ReferenceSitesResponse) ProtoMessage() {}
 
 func (x *ReferenceSitesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[42]
+	mi := &file_awareness_graph_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7058,7 +7198,7 @@ func (x *ReferenceSitesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReferenceSitesResponse.ProtoReflect.Descriptor instead.
 func (*ReferenceSitesResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{42}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *ReferenceSitesResponse) GetFamilies() []*ReferenceFamily {
@@ -7100,7 +7240,7 @@ type ArchitectureSourceStatus struct {
 
 func (x *ArchitectureSourceStatus) Reset() {
 	*x = ArchitectureSourceStatus{}
-	mi := &file_awareness_graph_proto_msgTypes[43]
+	mi := &file_awareness_graph_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7112,7 +7252,7 @@ func (x *ArchitectureSourceStatus) String() string {
 func (*ArchitectureSourceStatus) ProtoMessage() {}
 
 func (x *ArchitectureSourceStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[43]
+	mi := &file_awareness_graph_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7125,7 +7265,7 @@ func (x *ArchitectureSourceStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureSourceStatus.ProtoReflect.Descriptor instead.
 func (*ArchitectureSourceStatus) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{43}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ArchitectureSourceStatus) GetOwner() string {
@@ -7198,7 +7338,7 @@ type ArchitectureProjectionMeta struct {
 
 func (x *ArchitectureProjectionMeta) Reset() {
 	*x = ArchitectureProjectionMeta{}
-	mi := &file_awareness_graph_proto_msgTypes[44]
+	mi := &file_awareness_graph_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7210,7 +7350,7 @@ func (x *ArchitectureProjectionMeta) String() string {
 func (*ArchitectureProjectionMeta) ProtoMessage() {}
 
 func (x *ArchitectureProjectionMeta) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[44]
+	mi := &file_awareness_graph_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7223,7 +7363,7 @@ func (x *ArchitectureProjectionMeta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureProjectionMeta.ProtoReflect.Descriptor instead.
 func (*ArchitectureProjectionMeta) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{44}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ArchitectureProjectionMeta) GetSchemaVersion() string {
@@ -7314,7 +7454,7 @@ type ArchitectureArtifactIdentity struct {
 
 func (x *ArchitectureArtifactIdentity) Reset() {
 	*x = ArchitectureArtifactIdentity{}
-	mi := &file_awareness_graph_proto_msgTypes[45]
+	mi := &file_awareness_graph_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7326,7 +7466,7 @@ func (x *ArchitectureArtifactIdentity) String() string {
 func (*ArchitectureArtifactIdentity) ProtoMessage() {}
 
 func (x *ArchitectureArtifactIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[45]
+	mi := &file_awareness_graph_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7339,7 +7479,7 @@ func (x *ArchitectureArtifactIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureArtifactIdentity.ProtoReflect.Descriptor instead.
 func (*ArchitectureArtifactIdentity) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{45}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *ArchitectureArtifactIdentity) GetNodeIri() string {
@@ -7407,7 +7547,7 @@ type ArchitectureLifecycleAssessment struct {
 
 func (x *ArchitectureLifecycleAssessment) Reset() {
 	*x = ArchitectureLifecycleAssessment{}
-	mi := &file_awareness_graph_proto_msgTypes[46]
+	mi := &file_awareness_graph_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7419,7 +7559,7 @@ func (x *ArchitectureLifecycleAssessment) String() string {
 func (*ArchitectureLifecycleAssessment) ProtoMessage() {}
 
 func (x *ArchitectureLifecycleAssessment) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[46]
+	mi := &file_awareness_graph_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7432,7 +7572,7 @@ func (x *ArchitectureLifecycleAssessment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureLifecycleAssessment.ProtoReflect.Descriptor instead.
 func (*ArchitectureLifecycleAssessment) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{46}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *ArchitectureLifecycleAssessment) GetApplicable() bool {
@@ -7501,7 +7641,7 @@ type ArchitectureDimensionExplanation struct {
 
 func (x *ArchitectureDimensionExplanation) Reset() {
 	*x = ArchitectureDimensionExplanation{}
-	mi := &file_awareness_graph_proto_msgTypes[47]
+	mi := &file_awareness_graph_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7513,7 +7653,7 @@ func (x *ArchitectureDimensionExplanation) String() string {
 func (*ArchitectureDimensionExplanation) ProtoMessage() {}
 
 func (x *ArchitectureDimensionExplanation) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[47]
+	mi := &file_awareness_graph_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7526,7 +7666,7 @@ func (x *ArchitectureDimensionExplanation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureDimensionExplanation.ProtoReflect.Descriptor instead.
 func (*ArchitectureDimensionExplanation) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{47}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *ArchitectureDimensionExplanation) GetKind() string {
@@ -7585,7 +7725,7 @@ type ArchitectureDimensionAssessment struct {
 
 func (x *ArchitectureDimensionAssessment) Reset() {
 	*x = ArchitectureDimensionAssessment{}
-	mi := &file_awareness_graph_proto_msgTypes[48]
+	mi := &file_awareness_graph_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7597,7 +7737,7 @@ func (x *ArchitectureDimensionAssessment) String() string {
 func (*ArchitectureDimensionAssessment) ProtoMessage() {}
 
 func (x *ArchitectureDimensionAssessment) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[48]
+	mi := &file_awareness_graph_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7610,7 +7750,7 @@ func (x *ArchitectureDimensionAssessment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureDimensionAssessment.ProtoReflect.Descriptor instead.
 func (*ArchitectureDimensionAssessment) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{48}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *ArchitectureDimensionAssessment) GetDimension() string {
@@ -7723,7 +7863,7 @@ type ArchitectureAttentionItem struct {
 
 func (x *ArchitectureAttentionItem) Reset() {
 	*x = ArchitectureAttentionItem{}
-	mi := &file_awareness_graph_proto_msgTypes[49]
+	mi := &file_awareness_graph_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7735,7 +7875,7 @@ func (x *ArchitectureAttentionItem) String() string {
 func (*ArchitectureAttentionItem) ProtoMessage() {}
 
 func (x *ArchitectureAttentionItem) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[49]
+	mi := &file_awareness_graph_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7748,7 +7888,7 @@ func (x *ArchitectureAttentionItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureAttentionItem.ProtoReflect.Descriptor instead.
 func (*ArchitectureAttentionItem) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{49}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ArchitectureAttentionItem) GetId() string {
@@ -7861,7 +8001,7 @@ type ArchitectureKeyedCount struct {
 
 func (x *ArchitectureKeyedCount) Reset() {
 	*x = ArchitectureKeyedCount{}
-	mi := &file_awareness_graph_proto_msgTypes[50]
+	mi := &file_awareness_graph_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7873,7 +8013,7 @@ func (x *ArchitectureKeyedCount) String() string {
 func (*ArchitectureKeyedCount) ProtoMessage() {}
 
 func (x *ArchitectureKeyedCount) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[50]
+	mi := &file_awareness_graph_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7886,7 +8026,7 @@ func (x *ArchitectureKeyedCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureKeyedCount.ProtoReflect.Descriptor instead.
 func (*ArchitectureKeyedCount) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{50}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *ArchitectureKeyedCount) GetKey() string {
@@ -7917,7 +8057,7 @@ type ArchitectureGraphAuthoritySummary struct {
 
 func (x *ArchitectureGraphAuthoritySummary) Reset() {
 	*x = ArchitectureGraphAuthoritySummary{}
-	mi := &file_awareness_graph_proto_msgTypes[51]
+	mi := &file_awareness_graph_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7929,7 +8069,7 @@ func (x *ArchitectureGraphAuthoritySummary) String() string {
 func (*ArchitectureGraphAuthoritySummary) ProtoMessage() {}
 
 func (x *ArchitectureGraphAuthoritySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[51]
+	mi := &file_awareness_graph_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7942,7 +8082,7 @@ func (x *ArchitectureGraphAuthoritySummary) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ArchitectureGraphAuthoritySummary.ProtoReflect.Descriptor instead.
 func (*ArchitectureGraphAuthoritySummary) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{51}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *ArchitectureGraphAuthoritySummary) GetObserved() bool {
@@ -7985,7 +8125,7 @@ type ArchitectureCoverageSummary struct {
 
 func (x *ArchitectureCoverageSummary) Reset() {
 	*x = ArchitectureCoverageSummary{}
-	mi := &file_awareness_graph_proto_msgTypes[52]
+	mi := &file_awareness_graph_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7997,7 +8137,7 @@ func (x *ArchitectureCoverageSummary) String() string {
 func (*ArchitectureCoverageSummary) ProtoMessage() {}
 
 func (x *ArchitectureCoverageSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[52]
+	mi := &file_awareness_graph_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8010,7 +8150,7 @@ func (x *ArchitectureCoverageSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureCoverageSummary.ProtoReflect.Descriptor instead.
 func (*ArchitectureCoverageSummary) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{52}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *ArchitectureCoverageSummary) GetSufficient() bool {
@@ -8048,7 +8188,7 @@ type ArchitectureTaskSummary struct {
 
 func (x *ArchitectureTaskSummary) Reset() {
 	*x = ArchitectureTaskSummary{}
-	mi := &file_awareness_graph_proto_msgTypes[53]
+	mi := &file_awareness_graph_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8060,7 +8200,7 @@ func (x *ArchitectureTaskSummary) String() string {
 func (*ArchitectureTaskSummary) ProtoMessage() {}
 
 func (x *ArchitectureTaskSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[53]
+	mi := &file_awareness_graph_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8073,7 +8213,7 @@ func (x *ArchitectureTaskSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureTaskSummary.ProtoReflect.Descriptor instead.
 func (*ArchitectureTaskSummary) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{53}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ArchitectureTaskSummary) GetTaskId() string {
@@ -8116,7 +8256,7 @@ type ArchitectureCompletionSummary struct {
 
 func (x *ArchitectureCompletionSummary) Reset() {
 	*x = ArchitectureCompletionSummary{}
-	mi := &file_awareness_graph_proto_msgTypes[54]
+	mi := &file_awareness_graph_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8128,7 +8268,7 @@ func (x *ArchitectureCompletionSummary) String() string {
 func (*ArchitectureCompletionSummary) ProtoMessage() {}
 
 func (x *ArchitectureCompletionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[54]
+	mi := &file_awareness_graph_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8141,7 +8281,7 @@ func (x *ArchitectureCompletionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureCompletionSummary.ProtoReflect.Descriptor instead.
 func (*ArchitectureCompletionSummary) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{54}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ArchitectureCompletionSummary) GetTerminalState() string {
@@ -8172,7 +8312,7 @@ type ArchitectureFeedbackContext struct {
 
 func (x *ArchitectureFeedbackContext) Reset() {
 	*x = ArchitectureFeedbackContext{}
-	mi := &file_awareness_graph_proto_msgTypes[55]
+	mi := &file_awareness_graph_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8184,7 +8324,7 @@ func (x *ArchitectureFeedbackContext) String() string {
 func (*ArchitectureFeedbackContext) ProtoMessage() {}
 
 func (x *ArchitectureFeedbackContext) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[55]
+	mi := &file_awareness_graph_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8197,7 +8337,7 @@ func (x *ArchitectureFeedbackContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureFeedbackContext.ProtoReflect.Descriptor instead.
 func (*ArchitectureFeedbackContext) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{55}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *ArchitectureFeedbackContext) GetCapable() bool {
@@ -8230,7 +8370,7 @@ type ArchitectureScopedFeedbackRef struct {
 
 func (x *ArchitectureScopedFeedbackRef) Reset() {
 	*x = ArchitectureScopedFeedbackRef{}
-	mi := &file_awareness_graph_proto_msgTypes[56]
+	mi := &file_awareness_graph_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8242,7 +8382,7 @@ func (x *ArchitectureScopedFeedbackRef) String() string {
 func (*ArchitectureScopedFeedbackRef) ProtoMessage() {}
 
 func (x *ArchitectureScopedFeedbackRef) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[56]
+	mi := &file_awareness_graph_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8255,7 +8395,7 @@ func (x *ArchitectureScopedFeedbackRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureScopedFeedbackRef.ProtoReflect.Descriptor instead.
 func (*ArchitectureScopedFeedbackRef) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{56}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *ArchitectureScopedFeedbackRef) GetScopeIdentity() string {
@@ -8329,7 +8469,7 @@ type ArchitectureControlSnapshot struct {
 
 func (x *ArchitectureControlSnapshot) Reset() {
 	*x = ArchitectureControlSnapshot{}
-	mi := &file_awareness_graph_proto_msgTypes[57]
+	mi := &file_awareness_graph_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8341,7 +8481,7 @@ func (x *ArchitectureControlSnapshot) String() string {
 func (*ArchitectureControlSnapshot) ProtoMessage() {}
 
 func (x *ArchitectureControlSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[57]
+	mi := &file_awareness_graph_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8354,7 +8494,7 @@ func (x *ArchitectureControlSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureControlSnapshot.ProtoReflect.Descriptor instead.
 func (*ArchitectureControlSnapshot) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{57}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *ArchitectureControlSnapshot) GetMeta() *ArchitectureProjectionMeta {
@@ -8507,7 +8647,7 @@ type ArchitectureArtifactSummary struct {
 
 func (x *ArchitectureArtifactSummary) Reset() {
 	*x = ArchitectureArtifactSummary{}
-	mi := &file_awareness_graph_proto_msgTypes[58]
+	mi := &file_awareness_graph_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8519,7 +8659,7 @@ func (x *ArchitectureArtifactSummary) String() string {
 func (*ArchitectureArtifactSummary) ProtoMessage() {}
 
 func (x *ArchitectureArtifactSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[58]
+	mi := &file_awareness_graph_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8532,7 +8672,7 @@ func (x *ArchitectureArtifactSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureArtifactSummary.ProtoReflect.Descriptor instead.
 func (*ArchitectureArtifactSummary) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{58}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *ArchitectureArtifactSummary) GetIdentity() *ArchitectureArtifactIdentity {
@@ -8635,7 +8775,7 @@ type ArchitectureArtifactIndex struct {
 
 func (x *ArchitectureArtifactIndex) Reset() {
 	*x = ArchitectureArtifactIndex{}
-	mi := &file_awareness_graph_proto_msgTypes[59]
+	mi := &file_awareness_graph_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8647,7 +8787,7 @@ func (x *ArchitectureArtifactIndex) String() string {
 func (*ArchitectureArtifactIndex) ProtoMessage() {}
 
 func (x *ArchitectureArtifactIndex) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[59]
+	mi := &file_awareness_graph_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8660,7 +8800,7 @@ func (x *ArchitectureArtifactIndex) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureArtifactIndex.ProtoReflect.Descriptor instead.
 func (*ArchitectureArtifactIndex) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{59}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ArchitectureArtifactIndex) GetMeta() *ArchitectureProjectionMeta {
@@ -8721,7 +8861,7 @@ type ArchitectureArtifactState struct {
 
 func (x *ArchitectureArtifactState) Reset() {
 	*x = ArchitectureArtifactState{}
-	mi := &file_awareness_graph_proto_msgTypes[60]
+	mi := &file_awareness_graph_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8733,7 +8873,7 @@ func (x *ArchitectureArtifactState) String() string {
 func (*ArchitectureArtifactState) ProtoMessage() {}
 
 func (x *ArchitectureArtifactState) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[60]
+	mi := &file_awareness_graph_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8746,7 +8886,7 @@ func (x *ArchitectureArtifactState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureArtifactState.ProtoReflect.Descriptor instead.
 func (*ArchitectureArtifactState) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{60}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ArchitectureArtifactState) GetMeta() *ArchitectureProjectionMeta {
@@ -8861,7 +9001,7 @@ type ArchitectureNavigationClass struct {
 
 func (x *ArchitectureNavigationClass) Reset() {
 	*x = ArchitectureNavigationClass{}
-	mi := &file_awareness_graph_proto_msgTypes[61]
+	mi := &file_awareness_graph_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8873,7 +9013,7 @@ func (x *ArchitectureNavigationClass) String() string {
 func (*ArchitectureNavigationClass) ProtoMessage() {}
 
 func (x *ArchitectureNavigationClass) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[61]
+	mi := &file_awareness_graph_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8886,7 +9026,7 @@ func (x *ArchitectureNavigationClass) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureNavigationClass.ProtoReflect.Descriptor instead.
 func (*ArchitectureNavigationClass) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{61}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ArchitectureNavigationClass) GetClassIri() string {
@@ -8979,7 +9119,7 @@ type ArchitectureNavigationFamily struct {
 
 func (x *ArchitectureNavigationFamily) Reset() {
 	*x = ArchitectureNavigationFamily{}
-	mi := &file_awareness_graph_proto_msgTypes[62]
+	mi := &file_awareness_graph_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8991,7 +9131,7 @@ func (x *ArchitectureNavigationFamily) String() string {
 func (*ArchitectureNavigationFamily) ProtoMessage() {}
 
 func (x *ArchitectureNavigationFamily) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[62]
+	mi := &file_awareness_graph_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9004,7 +9144,7 @@ func (x *ArchitectureNavigationFamily) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureNavigationFamily.ProtoReflect.Descriptor instead.
 func (*ArchitectureNavigationFamily) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{62}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ArchitectureNavigationFamily) GetId() string {
@@ -9049,7 +9189,7 @@ type OntologyNavigationDescriptor struct {
 
 func (x *OntologyNavigationDescriptor) Reset() {
 	*x = OntologyNavigationDescriptor{}
-	mi := &file_awareness_graph_proto_msgTypes[63]
+	mi := &file_awareness_graph_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9061,7 +9201,7 @@ func (x *OntologyNavigationDescriptor) String() string {
 func (*OntologyNavigationDescriptor) ProtoMessage() {}
 
 func (x *OntologyNavigationDescriptor) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[63]
+	mi := &file_awareness_graph_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9074,7 +9214,7 @@ func (x *OntologyNavigationDescriptor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OntologyNavigationDescriptor.ProtoReflect.Descriptor instead.
 func (*OntologyNavigationDescriptor) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{63}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *OntologyNavigationDescriptor) GetMeta() *ArchitectureProjectionMeta {
@@ -9115,7 +9255,7 @@ type GetArchitectureControlSnapshotRequest struct {
 
 func (x *GetArchitectureControlSnapshotRequest) Reset() {
 	*x = GetArchitectureControlSnapshotRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[64]
+	mi := &file_awareness_graph_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9127,7 +9267,7 @@ func (x *GetArchitectureControlSnapshotRequest) String() string {
 func (*GetArchitectureControlSnapshotRequest) ProtoMessage() {}
 
 func (x *GetArchitectureControlSnapshotRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[64]
+	mi := &file_awareness_graph_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9140,7 +9280,7 @@ func (x *GetArchitectureControlSnapshotRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetArchitectureControlSnapshotRequest.ProtoReflect.Descriptor instead.
 func (*GetArchitectureControlSnapshotRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{64}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *GetArchitectureControlSnapshotRequest) GetRepositoryIdentity() string {
@@ -9166,7 +9306,7 @@ type GetArchitectureControlSnapshotResponse struct {
 
 func (x *GetArchitectureControlSnapshotResponse) Reset() {
 	*x = GetArchitectureControlSnapshotResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[65]
+	mi := &file_awareness_graph_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9178,7 +9318,7 @@ func (x *GetArchitectureControlSnapshotResponse) String() string {
 func (*GetArchitectureControlSnapshotResponse) ProtoMessage() {}
 
 func (x *GetArchitectureControlSnapshotResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[65]
+	mi := &file_awareness_graph_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9191,7 +9331,7 @@ func (x *GetArchitectureControlSnapshotResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetArchitectureControlSnapshotResponse.ProtoReflect.Descriptor instead.
 func (*GetArchitectureControlSnapshotResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{65}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetArchitectureControlSnapshotResponse) GetSnapshot() *ArchitectureControlSnapshot {
@@ -9220,7 +9360,7 @@ type ListArchitectureArtifactsRequest struct {
 
 func (x *ListArchitectureArtifactsRequest) Reset() {
 	*x = ListArchitectureArtifactsRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[66]
+	mi := &file_awareness_graph_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9232,7 +9372,7 @@ func (x *ListArchitectureArtifactsRequest) String() string {
 func (*ListArchitectureArtifactsRequest) ProtoMessage() {}
 
 func (x *ListArchitectureArtifactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[66]
+	mi := &file_awareness_graph_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9245,7 +9385,7 @@ func (x *ListArchitectureArtifactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArchitectureArtifactsRequest.ProtoReflect.Descriptor instead.
 func (*ListArchitectureArtifactsRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{66}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ListArchitectureArtifactsRequest) GetRepositoryIdentity() string {
@@ -9313,7 +9453,7 @@ type ListArchitectureArtifactsResponse struct {
 
 func (x *ListArchitectureArtifactsResponse) Reset() {
 	*x = ListArchitectureArtifactsResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[67]
+	mi := &file_awareness_graph_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9325,7 +9465,7 @@ func (x *ListArchitectureArtifactsResponse) String() string {
 func (*ListArchitectureArtifactsResponse) ProtoMessage() {}
 
 func (x *ListArchitectureArtifactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[67]
+	mi := &file_awareness_graph_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9338,7 +9478,7 @@ func (x *ListArchitectureArtifactsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListArchitectureArtifactsResponse.ProtoReflect.Descriptor instead.
 func (*ListArchitectureArtifactsResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{67}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *ListArchitectureArtifactsResponse) GetIndex() *ArchitectureArtifactIndex {
@@ -9363,7 +9503,7 @@ type GetArchitectureArtifactStateRequest struct {
 
 func (x *GetArchitectureArtifactStateRequest) Reset() {
 	*x = GetArchitectureArtifactStateRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[68]
+	mi := &file_awareness_graph_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9375,7 +9515,7 @@ func (x *GetArchitectureArtifactStateRequest) String() string {
 func (*GetArchitectureArtifactStateRequest) ProtoMessage() {}
 
 func (x *GetArchitectureArtifactStateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[68]
+	mi := &file_awareness_graph_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9388,7 +9528,7 @@ func (x *GetArchitectureArtifactStateRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetArchitectureArtifactStateRequest.ProtoReflect.Descriptor instead.
 func (*GetArchitectureArtifactStateRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{68}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *GetArchitectureArtifactStateRequest) GetRepositoryIdentity() string {
@@ -9435,7 +9575,7 @@ type GetArchitectureArtifactStateResponse struct {
 
 func (x *GetArchitectureArtifactStateResponse) Reset() {
 	*x = GetArchitectureArtifactStateResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[69]
+	mi := &file_awareness_graph_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9447,7 +9587,7 @@ func (x *GetArchitectureArtifactStateResponse) String() string {
 func (*GetArchitectureArtifactStateResponse) ProtoMessage() {}
 
 func (x *GetArchitectureArtifactStateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[69]
+	mi := &file_awareness_graph_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9460,7 +9600,7 @@ func (x *GetArchitectureArtifactStateResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetArchitectureArtifactStateResponse.ProtoReflect.Descriptor instead.
 func (*GetArchitectureArtifactStateResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{69}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetArchitectureArtifactStateResponse) GetState() *ArchitectureArtifactState {
@@ -9481,7 +9621,7 @@ type GetOntologyNavigationDescriptorRequest struct {
 
 func (x *GetOntologyNavigationDescriptorRequest) Reset() {
 	*x = GetOntologyNavigationDescriptorRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[70]
+	mi := &file_awareness_graph_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9493,7 +9633,7 @@ func (x *GetOntologyNavigationDescriptorRequest) String() string {
 func (*GetOntologyNavigationDescriptorRequest) ProtoMessage() {}
 
 func (x *GetOntologyNavigationDescriptorRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[70]
+	mi := &file_awareness_graph_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9506,7 +9646,7 @@ func (x *GetOntologyNavigationDescriptorRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetOntologyNavigationDescriptorRequest.ProtoReflect.Descriptor instead.
 func (*GetOntologyNavigationDescriptorRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{70}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{72}
 }
 
 type GetOntologyNavigationDescriptorResponse struct {
@@ -9518,7 +9658,7 @@ type GetOntologyNavigationDescriptorResponse struct {
 
 func (x *GetOntologyNavigationDescriptorResponse) Reset() {
 	*x = GetOntologyNavigationDescriptorResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[71]
+	mi := &file_awareness_graph_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9530,7 +9670,7 @@ func (x *GetOntologyNavigationDescriptorResponse) String() string {
 func (*GetOntologyNavigationDescriptorResponse) ProtoMessage() {}
 
 func (x *GetOntologyNavigationDescriptorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[71]
+	mi := &file_awareness_graph_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9543,7 +9683,7 @@ func (x *GetOntologyNavigationDescriptorResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetOntologyNavigationDescriptorResponse.ProtoReflect.Descriptor instead.
 func (*GetOntologyNavigationDescriptorResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{71}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GetOntologyNavigationDescriptorResponse) GetDescriptor_() *OntologyNavigationDescriptor {
@@ -9573,7 +9713,7 @@ type ArchitectureMutationRefusal struct {
 
 func (x *ArchitectureMutationRefusal) Reset() {
 	*x = ArchitectureMutationRefusal{}
-	mi := &file_awareness_graph_proto_msgTypes[72]
+	mi := &file_awareness_graph_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9585,7 +9725,7 @@ func (x *ArchitectureMutationRefusal) String() string {
 func (*ArchitectureMutationRefusal) ProtoMessage() {}
 
 func (x *ArchitectureMutationRefusal) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[72]
+	mi := &file_awareness_graph_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9598,7 +9738,7 @@ func (x *ArchitectureMutationRefusal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureMutationRefusal.ProtoReflect.Descriptor instead.
 func (*ArchitectureMutationRefusal) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{72}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ArchitectureMutationRefusal) GetReasonCode() string {
@@ -9662,7 +9802,7 @@ type ArchitectureMutationAudit struct {
 
 func (x *ArchitectureMutationAudit) Reset() {
 	*x = ArchitectureMutationAudit{}
-	mi := &file_awareness_graph_proto_msgTypes[73]
+	mi := &file_awareness_graph_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9674,7 +9814,7 @@ func (x *ArchitectureMutationAudit) String() string {
 func (*ArchitectureMutationAudit) ProtoMessage() {}
 
 func (x *ArchitectureMutationAudit) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[73]
+	mi := &file_awareness_graph_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9687,7 +9827,7 @@ func (x *ArchitectureMutationAudit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureMutationAudit.ProtoReflect.Descriptor instead.
 func (*ArchitectureMutationAudit) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{73}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ArchitectureMutationAudit) GetOperationIdentity() string {
@@ -9800,13 +9940,16 @@ type ArchitectureDispositionInput struct {
 	EffectiveScopeDomain string                  `protobuf:"bytes,12,opt,name=effective_scope_domain,json=effectiveScopeDomain,proto3" json:"effective_scope_domain,omitempty"`
 	EffectiveScopeFiles  []string                `protobuf:"bytes,13,rep,name=effective_scope_files,json=effectiveScopeFiles,proto3" json:"effective_scope_files,omitempty"`
 	EvidenceRefs         []string                `protobuf:"bytes,14,rep,name=evidence_refs,json=evidenceRefs,proto3" json:"evidence_refs,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// The ruling's typed exclusions; unset = unknown, which keeps a reusable
+	// answer unpromotable (globulario/sensei#385).
+	Exclusions    *AuthorityExclusionSet `protobuf:"bytes,15,opt,name=exclusions,proto3" json:"exclusions,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ArchitectureDispositionInput) Reset() {
 	*x = ArchitectureDispositionInput{}
-	mi := &file_awareness_graph_proto_msgTypes[74]
+	mi := &file_awareness_graph_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9818,7 +9961,7 @@ func (x *ArchitectureDispositionInput) String() string {
 func (*ArchitectureDispositionInput) ProtoMessage() {}
 
 func (x *ArchitectureDispositionInput) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[74]
+	mi := &file_awareness_graph_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9831,7 +9974,7 @@ func (x *ArchitectureDispositionInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureDispositionInput.ProtoReflect.Descriptor instead.
 func (*ArchitectureDispositionInput) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{74}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ArchitectureDispositionInput) GetRepositoryIdentity() string {
@@ -9932,6 +10075,13 @@ func (x *ArchitectureDispositionInput) GetEvidenceRefs() []string {
 	return nil
 }
 
+func (x *ArchitectureDispositionInput) GetExclusions() *AuthorityExclusionSet {
+	if x != nil {
+		return x.Exclusions
+	}
+	return nil
+}
+
 // ArchitectureDispositionCandidate is the PURE prepared candidate (writes
 // nothing): the receipt identity and the expected ledger head the commit will
 // CAS against.
@@ -9948,7 +10098,7 @@ type ArchitectureDispositionCandidate struct {
 
 func (x *ArchitectureDispositionCandidate) Reset() {
 	*x = ArchitectureDispositionCandidate{}
-	mi := &file_awareness_graph_proto_msgTypes[75]
+	mi := &file_awareness_graph_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9960,7 +10110,7 @@ func (x *ArchitectureDispositionCandidate) String() string {
 func (*ArchitectureDispositionCandidate) ProtoMessage() {}
 
 func (x *ArchitectureDispositionCandidate) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[75]
+	mi := &file_awareness_graph_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9973,7 +10123,7 @@ func (x *ArchitectureDispositionCandidate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureDispositionCandidate.ProtoReflect.Descriptor instead.
 func (*ArchitectureDispositionCandidate) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{75}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ArchitectureDispositionCandidate) GetQuestionId() string {
@@ -10020,7 +10170,7 @@ type PrepareArchitectAnswerDispositionRequest struct {
 
 func (x *PrepareArchitectAnswerDispositionRequest) Reset() {
 	*x = PrepareArchitectAnswerDispositionRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[76]
+	mi := &file_awareness_graph_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10032,7 +10182,7 @@ func (x *PrepareArchitectAnswerDispositionRequest) String() string {
 func (*PrepareArchitectAnswerDispositionRequest) ProtoMessage() {}
 
 func (x *PrepareArchitectAnswerDispositionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[76]
+	mi := &file_awareness_graph_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10045,7 +10195,7 @@ func (x *PrepareArchitectAnswerDispositionRequest) ProtoReflect() protoreflect.M
 
 // Deprecated: Use PrepareArchitectAnswerDispositionRequest.ProtoReflect.Descriptor instead.
 func (*PrepareArchitectAnswerDispositionRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{76}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *PrepareArchitectAnswerDispositionRequest) GetInput() *ArchitectureDispositionInput {
@@ -10066,7 +10216,7 @@ type PrepareArchitectAnswerDispositionResponse struct {
 
 func (x *PrepareArchitectAnswerDispositionResponse) Reset() {
 	*x = PrepareArchitectAnswerDispositionResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[77]
+	mi := &file_awareness_graph_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10078,7 +10228,7 @@ func (x *PrepareArchitectAnswerDispositionResponse) String() string {
 func (*PrepareArchitectAnswerDispositionResponse) ProtoMessage() {}
 
 func (x *PrepareArchitectAnswerDispositionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[77]
+	mi := &file_awareness_graph_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10091,7 +10241,7 @@ func (x *PrepareArchitectAnswerDispositionResponse) ProtoReflect() protoreflect.
 
 // Deprecated: Use PrepareArchitectAnswerDispositionResponse.ProtoReflect.Descriptor instead.
 func (*PrepareArchitectAnswerDispositionResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{77}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *PrepareArchitectAnswerDispositionResponse) GetCandidate() *ArchitectureDispositionCandidate {
@@ -10128,7 +10278,7 @@ type ArchitectureDispositionReceipt struct {
 
 func (x *ArchitectureDispositionReceipt) Reset() {
 	*x = ArchitectureDispositionReceipt{}
-	mi := &file_awareness_graph_proto_msgTypes[78]
+	mi := &file_awareness_graph_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10140,7 +10290,7 @@ func (x *ArchitectureDispositionReceipt) String() string {
 func (*ArchitectureDispositionReceipt) ProtoMessage() {}
 
 func (x *ArchitectureDispositionReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[78]
+	mi := &file_awareness_graph_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10153,7 +10303,7 @@ func (x *ArchitectureDispositionReceipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArchitectureDispositionReceipt.ProtoReflect.Descriptor instead.
 func (*ArchitectureDispositionReceipt) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{78}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ArchitectureDispositionReceipt) GetOutcome() ArchitectureDispositionOutcome {
@@ -10237,7 +10387,7 @@ type RecordArchitectAnswerDispositionRequest struct {
 
 func (x *RecordArchitectAnswerDispositionRequest) Reset() {
 	*x = RecordArchitectAnswerDispositionRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[79]
+	mi := &file_awareness_graph_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10249,7 +10399,7 @@ func (x *RecordArchitectAnswerDispositionRequest) String() string {
 func (*RecordArchitectAnswerDispositionRequest) ProtoMessage() {}
 
 func (x *RecordArchitectAnswerDispositionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[79]
+	mi := &file_awareness_graph_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10262,7 +10412,7 @@ func (x *RecordArchitectAnswerDispositionRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use RecordArchitectAnswerDispositionRequest.ProtoReflect.Descriptor instead.
 func (*RecordArchitectAnswerDispositionRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{79}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *RecordArchitectAnswerDispositionRequest) GetInput() *ArchitectureDispositionInput {
@@ -10290,7 +10440,7 @@ type RecordArchitectAnswerDispositionResponse struct {
 
 func (x *RecordArchitectAnswerDispositionResponse) Reset() {
 	*x = RecordArchitectAnswerDispositionResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[80]
+	mi := &file_awareness_graph_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10302,7 +10452,7 @@ func (x *RecordArchitectAnswerDispositionResponse) String() string {
 func (*RecordArchitectAnswerDispositionResponse) ProtoMessage() {}
 
 func (x *RecordArchitectAnswerDispositionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[80]
+	mi := &file_awareness_graph_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10315,7 +10465,7 @@ func (x *RecordArchitectAnswerDispositionResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use RecordArchitectAnswerDispositionResponse.ProtoReflect.Descriptor instead.
 func (*RecordArchitectAnswerDispositionResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{80}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *RecordArchitectAnswerDispositionResponse) GetReceipt() *ArchitectureDispositionReceipt {
@@ -10368,7 +10518,7 @@ type GetDomainGraphRequest struct {
 
 func (x *GetDomainGraphRequest) Reset() {
 	*x = GetDomainGraphRequest{}
-	mi := &file_awareness_graph_proto_msgTypes[81]
+	mi := &file_awareness_graph_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10380,7 +10530,7 @@ func (x *GetDomainGraphRequest) String() string {
 func (*GetDomainGraphRequest) ProtoMessage() {}
 
 func (x *GetDomainGraphRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[81]
+	mi := &file_awareness_graph_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10393,7 +10543,7 @@ func (x *GetDomainGraphRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDomainGraphRequest.ProtoReflect.Descriptor instead.
 func (*GetDomainGraphRequest) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{81}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetDomainGraphRequest) GetDomain() string {
@@ -10427,7 +10577,7 @@ type GetDomainGraphResponse struct {
 
 func (x *GetDomainGraphResponse) Reset() {
 	*x = GetDomainGraphResponse{}
-	mi := &file_awareness_graph_proto_msgTypes[82]
+	mi := &file_awareness_graph_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10439,7 +10589,7 @@ func (x *GetDomainGraphResponse) String() string {
 func (*GetDomainGraphResponse) ProtoMessage() {}
 
 func (x *GetDomainGraphResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_awareness_graph_proto_msgTypes[82]
+	mi := &file_awareness_graph_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10452,7 +10602,7 @@ func (x *GetDomainGraphResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDomainGraphResponse.ProtoReflect.Descriptor instead.
 func (*GetDomainGraphResponse) Descriptor() ([]byte, []int) {
-	return file_awareness_graph_proto_rawDescGZIP(), []int{82}
+	return file_awareness_graph_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetDomainGraphResponse) GetDomain() string {
@@ -10916,7 +11066,14 @@ const file_awareness_graph_proto_rawDesc = "" +
 	"\bwarnings\x18\x01 \x03(\v2%.globular.awareness_graph.EditWarningR\bwarnings\x12'\n" +
 	"\x0frules_evaluated\x18\x02 \x01(\x05R\x0erulesEvaluated\x12&\n" +
 	"\x0fgenerated_in_ms\x18\x03 \x01(\x03R\rgeneratedInMs\x12F\n" +
-	"\tauthority\x18\x04 \x01(\v2(.globular.awareness_graph.GraphAuthorityR\tauthority\"\xbe\x04\n" +
+	"\tauthority\x18\x04 \x01(\v2(.globular.awareness_graph.GraphAuthorityR\tauthority\"\x84\x01\n" +
+	"\x12AuthorityExclusion\x12\x1c\n" +
+	"\toperation\x18\x01 \x01(\tR\toperation\x12\x1c\n" +
+	"\tmechanism\x18\x02 \x01(\tR\tmechanism\x12\x18\n" +
+	"\aeffects\x18\x03 \x03(\tR\aeffects\x12\x18\n" +
+	"\atargets\x18\x04 \x03(\tR\atargets\"[\n" +
+	"\x15AuthorityExclusionSet\x12B\n" +
+	"\x05items\x18\x01 \x03(\v2,.globular.awareness_graph.AuthorityExclusionR\x05items\"\xba\x05\n" +
 	"\x0eProposeRequest\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -10935,7 +11092,11 @@ const file_awareness_graph_proto_rawDesc = "" +
 	"\bcontract\x18\x0e \x01(\tR\bcontract\x12+\n" +
 	"\x11proposed_contract\x18\x0f \x01(\tR\x10proposedContract\x12)\n" +
 	"\x10revision_request\x18\x10 \x01(\tR\x0frevisionRequest\x12+\n" +
-	"\x11survival_evidence\x18\x11 \x03(\tR\x10survivalEvidence\"\xfd\x01\n" +
+	"\x11survival_evidence\x18\x11 \x03(\tR\x10survivalEvidence\x12)\n" +
+	"\x10authority_ruling\x18\x12 \x01(\tR\x0fauthorityRuling\x12O\n" +
+	"\n" +
+	"exclusions\x18\x13 \x01(\v2/.globular.awareness_graph.AuthorityExclusionSetR\n" +
+	"exclusions\"\xfd\x01\n" +
 	"\x0fProposeResponse\x12?\n" +
 	"\x06status\x18\x01 \x01(\x0e2'.globular.awareness_graph.ProposeStatusR\x06status\x12%\n" +
 	"\x0ecandidate_path\x18\x02 \x01(\tR\rcandidatePath\x12\x19\n" +
@@ -11215,7 +11376,7 @@ const file_awareness_graph_proto_rawDesc = "" +
 	" \x01(\tR\x19resultingLedgerHeadSha256\x12#\n" +
 	"\rowner_outcome\x18\v \x01(\tR\fownerOutcome\x12#\n" +
 	"\rreplay_status\x18\f \x01(\tR\freplayStatus\x12)\n" +
-	"\x10mutation_applied\x18\r \x01(\bR\x0fmutationApplied\"\xfe\x04\n" +
+	"\x10mutation_applied\x18\r \x01(\bR\x0fmutationApplied\"\xcf\x05\n" +
 	"\x1cArchitectureDispositionInput\x12/\n" +
 	"\x13repository_identity\x18\x01 \x01(\tR\x12repositoryIdentity\x12\x16\n" +
 	"\x06domain\x18\x02 \x01(\tR\x06domain\x12\x17\n" +
@@ -11233,7 +11394,10 @@ const file_awareness_graph_proto_rawDesc = "" +
 	"\fanswer_bytes\x18\v \x01(\fR\vanswerBytes\x124\n" +
 	"\x16effective_scope_domain\x18\f \x01(\tR\x14effectiveScopeDomain\x122\n" +
 	"\x15effective_scope_files\x18\r \x03(\tR\x13effectiveScopeFiles\x12#\n" +
-	"\revidence_refs\x18\x0e \x03(\tR\fevidenceRefs\"\xbd\x02\n" +
+	"\revidence_refs\x18\x0e \x03(\tR\fevidenceRefs\x12O\n" +
+	"\n" +
+	"exclusions\x18\x0f \x01(\v2/.globular.awareness_graph.AuthorityExclusionSetR\n" +
+	"exclusions\"\xbd\x02\n" +
 	" ArchitectureDispositionCandidate\x12\x1f\n" +
 	"\vquestion_id\x18\x01 \x01(\tR\n" +
 	"questionId\x122\n" +
@@ -11555,7 +11719,7 @@ func file_awareness_graph_proto_rawDescGZIP() []byte {
 }
 
 var file_awareness_graph_proto_enumTypes = make([]protoimpl.EnumInfo, 36)
-var file_awareness_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 83)
+var file_awareness_graph_proto_msgTypes = make([]protoimpl.MessageInfo, 85)
 var file_awareness_graph_proto_goTypes = []any{
 	(BriefingStatus)(0),                               // 0: globular.awareness_graph.BriefingStatus
 	(BriefingFeedbackAvailability)(0),                 // 1: globular.awareness_graph.BriefingFeedbackAvailability
@@ -11631,51 +11795,53 @@ var file_awareness_graph_proto_goTypes = []any{
 	(*EditCheckRequest)(nil),                          // 71: globular.awareness_graph.EditCheckRequest
 	(*EditWarning)(nil),                               // 72: globular.awareness_graph.EditWarning
 	(*EditCheckResponse)(nil),                         // 73: globular.awareness_graph.EditCheckResponse
-	(*ProposeRequest)(nil),                            // 74: globular.awareness_graph.ProposeRequest
-	(*ProposeResponse)(nil),                           // 75: globular.awareness_graph.ProposeResponse
-	(*ReferenceSitesRequest)(nil),                     // 76: globular.awareness_graph.ReferenceSitesRequest
-	(*ReferenceFamily)(nil),                           // 77: globular.awareness_graph.ReferenceFamily
-	(*ReferenceSitesResponse)(nil),                    // 78: globular.awareness_graph.ReferenceSitesResponse
-	(*ArchitectureSourceStatus)(nil),                  // 79: globular.awareness_graph.ArchitectureSourceStatus
-	(*ArchitectureProjectionMeta)(nil),                // 80: globular.awareness_graph.ArchitectureProjectionMeta
-	(*ArchitectureArtifactIdentity)(nil),              // 81: globular.awareness_graph.ArchitectureArtifactIdentity
-	(*ArchitectureLifecycleAssessment)(nil),           // 82: globular.awareness_graph.ArchitectureLifecycleAssessment
-	(*ArchitectureDimensionExplanation)(nil),          // 83: globular.awareness_graph.ArchitectureDimensionExplanation
-	(*ArchitectureDimensionAssessment)(nil),           // 84: globular.awareness_graph.ArchitectureDimensionAssessment
-	(*ArchitectureAttentionItem)(nil),                 // 85: globular.awareness_graph.ArchitectureAttentionItem
-	(*ArchitectureKeyedCount)(nil),                    // 86: globular.awareness_graph.ArchitectureKeyedCount
-	(*ArchitectureGraphAuthoritySummary)(nil),         // 87: globular.awareness_graph.ArchitectureGraphAuthoritySummary
-	(*ArchitectureCoverageSummary)(nil),               // 88: globular.awareness_graph.ArchitectureCoverageSummary
-	(*ArchitectureTaskSummary)(nil),                   // 89: globular.awareness_graph.ArchitectureTaskSummary
-	(*ArchitectureCompletionSummary)(nil),             // 90: globular.awareness_graph.ArchitectureCompletionSummary
-	(*ArchitectureFeedbackContext)(nil),               // 91: globular.awareness_graph.ArchitectureFeedbackContext
-	(*ArchitectureScopedFeedbackRef)(nil),             // 92: globular.awareness_graph.ArchitectureScopedFeedbackRef
-	(*ArchitectureControlSnapshot)(nil),               // 93: globular.awareness_graph.ArchitectureControlSnapshot
-	(*ArchitectureArtifactSummary)(nil),               // 94: globular.awareness_graph.ArchitectureArtifactSummary
-	(*ArchitectureArtifactIndex)(nil),                 // 95: globular.awareness_graph.ArchitectureArtifactIndex
-	(*ArchitectureArtifactState)(nil),                 // 96: globular.awareness_graph.ArchitectureArtifactState
-	(*ArchitectureNavigationClass)(nil),               // 97: globular.awareness_graph.ArchitectureNavigationClass
-	(*ArchitectureNavigationFamily)(nil),              // 98: globular.awareness_graph.ArchitectureNavigationFamily
-	(*OntologyNavigationDescriptor)(nil),              // 99: globular.awareness_graph.OntologyNavigationDescriptor
-	(*GetArchitectureControlSnapshotRequest)(nil),     // 100: globular.awareness_graph.GetArchitectureControlSnapshotRequest
-	(*GetArchitectureControlSnapshotResponse)(nil),    // 101: globular.awareness_graph.GetArchitectureControlSnapshotResponse
-	(*ListArchitectureArtifactsRequest)(nil),          // 102: globular.awareness_graph.ListArchitectureArtifactsRequest
-	(*ListArchitectureArtifactsResponse)(nil),         // 103: globular.awareness_graph.ListArchitectureArtifactsResponse
-	(*GetArchitectureArtifactStateRequest)(nil),       // 104: globular.awareness_graph.GetArchitectureArtifactStateRequest
-	(*GetArchitectureArtifactStateResponse)(nil),      // 105: globular.awareness_graph.GetArchitectureArtifactStateResponse
-	(*GetOntologyNavigationDescriptorRequest)(nil),    // 106: globular.awareness_graph.GetOntologyNavigationDescriptorRequest
-	(*GetOntologyNavigationDescriptorResponse)(nil),   // 107: globular.awareness_graph.GetOntologyNavigationDescriptorResponse
-	(*ArchitectureMutationRefusal)(nil),               // 108: globular.awareness_graph.ArchitectureMutationRefusal
-	(*ArchitectureMutationAudit)(nil),                 // 109: globular.awareness_graph.ArchitectureMutationAudit
-	(*ArchitectureDispositionInput)(nil),              // 110: globular.awareness_graph.ArchitectureDispositionInput
-	(*ArchitectureDispositionCandidate)(nil),          // 111: globular.awareness_graph.ArchitectureDispositionCandidate
-	(*PrepareArchitectAnswerDispositionRequest)(nil),  // 112: globular.awareness_graph.PrepareArchitectAnswerDispositionRequest
-	(*PrepareArchitectAnswerDispositionResponse)(nil), // 113: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse
-	(*ArchitectureDispositionReceipt)(nil),            // 114: globular.awareness_graph.ArchitectureDispositionReceipt
-	(*RecordArchitectAnswerDispositionRequest)(nil),   // 115: globular.awareness_graph.RecordArchitectAnswerDispositionRequest
-	(*RecordArchitectAnswerDispositionResponse)(nil),  // 116: globular.awareness_graph.RecordArchitectAnswerDispositionResponse
-	(*GetDomainGraphRequest)(nil),                     // 117: globular.awareness_graph.GetDomainGraphRequest
-	(*GetDomainGraphResponse)(nil),                    // 118: globular.awareness_graph.GetDomainGraphResponse
+	(*AuthorityExclusion)(nil),                        // 74: globular.awareness_graph.AuthorityExclusion
+	(*AuthorityExclusionSet)(nil),                     // 75: globular.awareness_graph.AuthorityExclusionSet
+	(*ProposeRequest)(nil),                            // 76: globular.awareness_graph.ProposeRequest
+	(*ProposeResponse)(nil),                           // 77: globular.awareness_graph.ProposeResponse
+	(*ReferenceSitesRequest)(nil),                     // 78: globular.awareness_graph.ReferenceSitesRequest
+	(*ReferenceFamily)(nil),                           // 79: globular.awareness_graph.ReferenceFamily
+	(*ReferenceSitesResponse)(nil),                    // 80: globular.awareness_graph.ReferenceSitesResponse
+	(*ArchitectureSourceStatus)(nil),                  // 81: globular.awareness_graph.ArchitectureSourceStatus
+	(*ArchitectureProjectionMeta)(nil),                // 82: globular.awareness_graph.ArchitectureProjectionMeta
+	(*ArchitectureArtifactIdentity)(nil),              // 83: globular.awareness_graph.ArchitectureArtifactIdentity
+	(*ArchitectureLifecycleAssessment)(nil),           // 84: globular.awareness_graph.ArchitectureLifecycleAssessment
+	(*ArchitectureDimensionExplanation)(nil),          // 85: globular.awareness_graph.ArchitectureDimensionExplanation
+	(*ArchitectureDimensionAssessment)(nil),           // 86: globular.awareness_graph.ArchitectureDimensionAssessment
+	(*ArchitectureAttentionItem)(nil),                 // 87: globular.awareness_graph.ArchitectureAttentionItem
+	(*ArchitectureKeyedCount)(nil),                    // 88: globular.awareness_graph.ArchitectureKeyedCount
+	(*ArchitectureGraphAuthoritySummary)(nil),         // 89: globular.awareness_graph.ArchitectureGraphAuthoritySummary
+	(*ArchitectureCoverageSummary)(nil),               // 90: globular.awareness_graph.ArchitectureCoverageSummary
+	(*ArchitectureTaskSummary)(nil),                   // 91: globular.awareness_graph.ArchitectureTaskSummary
+	(*ArchitectureCompletionSummary)(nil),             // 92: globular.awareness_graph.ArchitectureCompletionSummary
+	(*ArchitectureFeedbackContext)(nil),               // 93: globular.awareness_graph.ArchitectureFeedbackContext
+	(*ArchitectureScopedFeedbackRef)(nil),             // 94: globular.awareness_graph.ArchitectureScopedFeedbackRef
+	(*ArchitectureControlSnapshot)(nil),               // 95: globular.awareness_graph.ArchitectureControlSnapshot
+	(*ArchitectureArtifactSummary)(nil),               // 96: globular.awareness_graph.ArchitectureArtifactSummary
+	(*ArchitectureArtifactIndex)(nil),                 // 97: globular.awareness_graph.ArchitectureArtifactIndex
+	(*ArchitectureArtifactState)(nil),                 // 98: globular.awareness_graph.ArchitectureArtifactState
+	(*ArchitectureNavigationClass)(nil),               // 99: globular.awareness_graph.ArchitectureNavigationClass
+	(*ArchitectureNavigationFamily)(nil),              // 100: globular.awareness_graph.ArchitectureNavigationFamily
+	(*OntologyNavigationDescriptor)(nil),              // 101: globular.awareness_graph.OntologyNavigationDescriptor
+	(*GetArchitectureControlSnapshotRequest)(nil),     // 102: globular.awareness_graph.GetArchitectureControlSnapshotRequest
+	(*GetArchitectureControlSnapshotResponse)(nil),    // 103: globular.awareness_graph.GetArchitectureControlSnapshotResponse
+	(*ListArchitectureArtifactsRequest)(nil),          // 104: globular.awareness_graph.ListArchitectureArtifactsRequest
+	(*ListArchitectureArtifactsResponse)(nil),         // 105: globular.awareness_graph.ListArchitectureArtifactsResponse
+	(*GetArchitectureArtifactStateRequest)(nil),       // 106: globular.awareness_graph.GetArchitectureArtifactStateRequest
+	(*GetArchitectureArtifactStateResponse)(nil),      // 107: globular.awareness_graph.GetArchitectureArtifactStateResponse
+	(*GetOntologyNavigationDescriptorRequest)(nil),    // 108: globular.awareness_graph.GetOntologyNavigationDescriptorRequest
+	(*GetOntologyNavigationDescriptorResponse)(nil),   // 109: globular.awareness_graph.GetOntologyNavigationDescriptorResponse
+	(*ArchitectureMutationRefusal)(nil),               // 110: globular.awareness_graph.ArchitectureMutationRefusal
+	(*ArchitectureMutationAudit)(nil),                 // 111: globular.awareness_graph.ArchitectureMutationAudit
+	(*ArchitectureDispositionInput)(nil),              // 112: globular.awareness_graph.ArchitectureDispositionInput
+	(*ArchitectureDispositionCandidate)(nil),          // 113: globular.awareness_graph.ArchitectureDispositionCandidate
+	(*PrepareArchitectAnswerDispositionRequest)(nil),  // 114: globular.awareness_graph.PrepareArchitectAnswerDispositionRequest
+	(*PrepareArchitectAnswerDispositionResponse)(nil), // 115: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse
+	(*ArchitectureDispositionReceipt)(nil),            // 116: globular.awareness_graph.ArchitectureDispositionReceipt
+	(*RecordArchitectAnswerDispositionRequest)(nil),   // 117: globular.awareness_graph.RecordArchitectAnswerDispositionRequest
+	(*RecordArchitectAnswerDispositionResponse)(nil),  // 118: globular.awareness_graph.RecordArchitectAnswerDispositionResponse
+	(*GetDomainGraphRequest)(nil),                     // 119: globular.awareness_graph.GetDomainGraphRequest
+	(*GetDomainGraphResponse)(nil),                    // 120: globular.awareness_graph.GetDomainGraphResponse
 }
 var file_awareness_graph_proto_depIdxs = []int32{
 	0,   // 0: globular.awareness_graph.BriefingResponse.status:type_name -> globular.awareness_graph.BriefingStatus
@@ -11749,104 +11915,107 @@ var file_awareness_graph_proto_depIdxs = []int32{
 	23,  // 68: globular.awareness_graph.ChangeRisk.approval_gate:type_name -> globular.awareness_graph.ApprovalGate
 	72,  // 69: globular.awareness_graph.EditCheckResponse.warnings:type_name -> globular.awareness_graph.EditWarning
 	54,  // 70: globular.awareness_graph.EditCheckResponse.authority:type_name -> globular.awareness_graph.GraphAuthority
-	24,  // 71: globular.awareness_graph.ProposeResponse.status:type_name -> globular.awareness_graph.ProposeStatus
-	77,  // 72: globular.awareness_graph.ReferenceSitesResponse.families:type_name -> globular.awareness_graph.ReferenceFamily
-	54,  // 73: globular.awareness_graph.ReferenceSitesResponse.authority:type_name -> globular.awareness_graph.GraphAuthority
-	26,  // 74: globular.awareness_graph.ArchitectureSourceStatus.availability:type_name -> globular.awareness_graph.ArchitectureSourceAvailability
-	27,  // 75: globular.awareness_graph.ArchitectureSourceStatus.impact:type_name -> globular.awareness_graph.ArchitectureSourceImpact
-	25,  // 76: globular.awareness_graph.ArchitectureProjectionMeta.availability:type_name -> globular.awareness_graph.ArchitectureAvailability
-	79,  // 77: globular.awareness_graph.ArchitectureProjectionMeta.sources:type_name -> globular.awareness_graph.ArchitectureSourceStatus
-	30,  // 78: globular.awareness_graph.ArchitectureLifecycleAssessment.state:type_name -> globular.awareness_graph.ArchitectureLifecycleState
-	26,  // 79: globular.awareness_graph.ArchitectureLifecycleAssessment.source_availability:type_name -> globular.awareness_graph.ArchitectureSourceAvailability
-	29,  // 80: globular.awareness_graph.ArchitectureDimensionAssessment.state:type_name -> globular.awareness_graph.ArchitectureDimensionState
-	83,  // 81: globular.awareness_graph.ArchitectureDimensionAssessment.explanation:type_name -> globular.awareness_graph.ArchitectureDimensionExplanation
-	31,  // 82: globular.awareness_graph.ArchitectureAttentionItem.severity:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
-	80,  // 83: globular.awareness_graph.ArchitectureControlSnapshot.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
-	87,  // 84: globular.awareness_graph.ArchitectureControlSnapshot.graph_authority:type_name -> globular.awareness_graph.ArchitectureGraphAuthoritySummary
-	86,  // 85: globular.awareness_graph.ArchitectureControlSnapshot.counts_by_class:type_name -> globular.awareness_graph.ArchitectureKeyedCount
-	86,  // 86: globular.awareness_graph.ArchitectureControlSnapshot.assessment_coverage_counts:type_name -> globular.awareness_graph.ArchitectureKeyedCount
-	86,  // 87: globular.awareness_graph.ArchitectureControlSnapshot.closure_counts:type_name -> globular.awareness_graph.ArchitectureKeyedCount
-	86,  // 88: globular.awareness_graph.ArchitectureControlSnapshot.attention_counts_by_severity:type_name -> globular.awareness_graph.ArchitectureKeyedCount
-	85,  // 89: globular.awareness_graph.ArchitectureControlSnapshot.top_attention:type_name -> globular.awareness_graph.ArchitectureAttentionItem
-	88,  // 90: globular.awareness_graph.ArchitectureControlSnapshot.coverage:type_name -> globular.awareness_graph.ArchitectureCoverageSummary
-	89,  // 91: globular.awareness_graph.ArchitectureControlSnapshot.active_task:type_name -> globular.awareness_graph.ArchitectureTaskSummary
-	90,  // 92: globular.awareness_graph.ArchitectureControlSnapshot.completion:type_name -> globular.awareness_graph.ArchitectureCompletionSummary
-	91,  // 93: globular.awareness_graph.ArchitectureControlSnapshot.feedback_context:type_name -> globular.awareness_graph.ArchitectureFeedbackContext
-	81,  // 94: globular.awareness_graph.ArchitectureArtifactSummary.identity:type_name -> globular.awareness_graph.ArchitectureArtifactIdentity
-	32,  // 95: globular.awareness_graph.ArchitectureArtifactSummary.assessment_coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
-	30,  // 96: globular.awareness_graph.ArchitectureArtifactSummary.lifecycle:type_name -> globular.awareness_graph.ArchitectureLifecycleState
-	28,  // 97: globular.awareness_graph.ArchitectureArtifactSummary.closure:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
-	31,  // 98: globular.awareness_graph.ArchitectureArtifactSummary.highest_severity:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
-	25,  // 99: globular.awareness_graph.ArchitectureArtifactSummary.availability:type_name -> globular.awareness_graph.ArchitectureAvailability
-	80,  // 100: globular.awareness_graph.ArchitectureArtifactIndex.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
-	94,  // 101: globular.awareness_graph.ArchitectureArtifactIndex.page:type_name -> globular.awareness_graph.ArchitectureArtifactSummary
-	80,  // 102: globular.awareness_graph.ArchitectureArtifactState.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
-	81,  // 103: globular.awareness_graph.ArchitectureArtifactState.identity:type_name -> globular.awareness_graph.ArchitectureArtifactIdentity
-	32,  // 104: globular.awareness_graph.ArchitectureArtifactState.assessment_coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
-	28,  // 105: globular.awareness_graph.ArchitectureArtifactState.closure:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
-	82,  // 106: globular.awareness_graph.ArchitectureArtifactState.lifecycle:type_name -> globular.awareness_graph.ArchitectureLifecycleAssessment
-	84,  // 107: globular.awareness_graph.ArchitectureArtifactState.dimensions:type_name -> globular.awareness_graph.ArchitectureDimensionAssessment
-	85,  // 108: globular.awareness_graph.ArchitectureArtifactState.attention:type_name -> globular.awareness_graph.ArchitectureAttentionItem
-	92,  // 109: globular.awareness_graph.ArchitectureArtifactState.feedback:type_name -> globular.awareness_graph.ArchitectureScopedFeedbackRef
-	32,  // 110: globular.awareness_graph.ArchitectureNavigationClass.coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
-	97,  // 111: globular.awareness_graph.ArchitectureNavigationFamily.classes:type_name -> globular.awareness_graph.ArchitectureNavigationClass
-	80,  // 112: globular.awareness_graph.OntologyNavigationDescriptor.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
-	98,  // 113: globular.awareness_graph.OntologyNavigationDescriptor.families:type_name -> globular.awareness_graph.ArchitectureNavigationFamily
-	97,  // 114: globular.awareness_graph.OntologyNavigationDescriptor.unknown_class_fallback:type_name -> globular.awareness_graph.ArchitectureNavigationClass
-	93,  // 115: globular.awareness_graph.GetArchitectureControlSnapshotResponse.snapshot:type_name -> globular.awareness_graph.ArchitectureControlSnapshot
-	28,  // 116: globular.awareness_graph.ListArchitectureArtifactsRequest.closure_filter:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
-	31,  // 117: globular.awareness_graph.ListArchitectureArtifactsRequest.severity_filter:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
-	95,  // 118: globular.awareness_graph.ListArchitectureArtifactsResponse.index:type_name -> globular.awareness_graph.ArchitectureArtifactIndex
-	96,  // 119: globular.awareness_graph.GetArchitectureArtifactStateResponse.state:type_name -> globular.awareness_graph.ArchitectureArtifactState
-	99,  // 120: globular.awareness_graph.GetOntologyNavigationDescriptorResponse.descriptor:type_name -> globular.awareness_graph.OntologyNavigationDescriptor
-	109, // 121: globular.awareness_graph.ArchitectureMutationRefusal.audit:type_name -> globular.awareness_graph.ArchitectureMutationAudit
-	33,  // 122: globular.awareness_graph.ArchitectureDispositionInput.disposition:type_name -> globular.awareness_graph.ArchitectureDisposition
-	34,  // 123: globular.awareness_graph.ArchitectureDispositionInput.reusability:type_name -> globular.awareness_graph.ArchitectureReusability
-	110, // 124: globular.awareness_graph.PrepareArchitectAnswerDispositionRequest.input:type_name -> globular.awareness_graph.ArchitectureDispositionInput
-	111, // 125: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse.candidate:type_name -> globular.awareness_graph.ArchitectureDispositionCandidate
-	108, // 126: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse.refusal:type_name -> globular.awareness_graph.ArchitectureMutationRefusal
-	35,  // 127: globular.awareness_graph.ArchitectureDispositionReceipt.outcome:type_name -> globular.awareness_graph.ArchitectureDispositionOutcome
-	109, // 128: globular.awareness_graph.ArchitectureDispositionReceipt.audit:type_name -> globular.awareness_graph.ArchitectureMutationAudit
-	110, // 129: globular.awareness_graph.RecordArchitectAnswerDispositionRequest.input:type_name -> globular.awareness_graph.ArchitectureDispositionInput
-	114, // 130: globular.awareness_graph.RecordArchitectAnswerDispositionResponse.receipt:type_name -> globular.awareness_graph.ArchitectureDispositionReceipt
-	108, // 131: globular.awareness_graph.RecordArchitectAnswerDispositionResponse.refusal:type_name -> globular.awareness_graph.ArchitectureMutationRefusal
-	36,  // 132: globular.awareness_graph.AwarenessGraph.Briefing:input_type -> globular.awareness_graph.BriefingRequest
-	42,  // 133: globular.awareness_graph.AwarenessGraph.Impact:input_type -> globular.awareness_graph.ImpactRequest
-	48,  // 134: globular.awareness_graph.AwarenessGraph.Query:input_type -> globular.awareness_graph.QueryRequest
-	51,  // 135: globular.awareness_graph.AwarenessGraph.Resolve:input_type -> globular.awareness_graph.ResolveRequest
-	53,  // 136: globular.awareness_graph.AwarenessGraph.Metadata:input_type -> globular.awareness_graph.MetadataRequest
-	67,  // 137: globular.awareness_graph.AwarenessGraph.Preflight:input_type -> globular.awareness_graph.PreflightRequest
-	71,  // 138: globular.awareness_graph.AwarenessGraph.EditCheck:input_type -> globular.awareness_graph.EditCheckRequest
-	74,  // 139: globular.awareness_graph.AwarenessGraph.Propose:input_type -> globular.awareness_graph.ProposeRequest
-	76,  // 140: globular.awareness_graph.AwarenessGraph.ReferenceSites:input_type -> globular.awareness_graph.ReferenceSitesRequest
-	100, // 141: globular.awareness_graph.AwarenessGraph.GetArchitectureControlSnapshot:input_type -> globular.awareness_graph.GetArchitectureControlSnapshotRequest
-	102, // 142: globular.awareness_graph.AwarenessGraph.ListArchitectureArtifacts:input_type -> globular.awareness_graph.ListArchitectureArtifactsRequest
-	104, // 143: globular.awareness_graph.AwarenessGraph.GetArchitectureArtifactState:input_type -> globular.awareness_graph.GetArchitectureArtifactStateRequest
-	106, // 144: globular.awareness_graph.AwarenessGraph.GetOntologyNavigationDescriptor:input_type -> globular.awareness_graph.GetOntologyNavigationDescriptorRequest
-	112, // 145: globular.awareness_graph.AwarenessGraph.PrepareArchitectAnswerDisposition:input_type -> globular.awareness_graph.PrepareArchitectAnswerDispositionRequest
-	115, // 146: globular.awareness_graph.AwarenessGraph.RecordArchitectAnswerDisposition:input_type -> globular.awareness_graph.RecordArchitectAnswerDispositionRequest
-	117, // 147: globular.awareness_graph.AwarenessGraph.GetDomainGraph:input_type -> globular.awareness_graph.GetDomainGraphRequest
-	37,  // 148: globular.awareness_graph.AwarenessGraph.Briefing:output_type -> globular.awareness_graph.BriefingResponse
-	43,  // 149: globular.awareness_graph.AwarenessGraph.Impact:output_type -> globular.awareness_graph.ImpactResponse
-	50,  // 150: globular.awareness_graph.AwarenessGraph.Query:output_type -> globular.awareness_graph.QueryResponse
-	52,  // 151: globular.awareness_graph.AwarenessGraph.Resolve:output_type -> globular.awareness_graph.ResolveResponse
-	56,  // 152: globular.awareness_graph.AwarenessGraph.Metadata:output_type -> globular.awareness_graph.MetadataResponse
-	68,  // 153: globular.awareness_graph.AwarenessGraph.Preflight:output_type -> globular.awareness_graph.PreflightResponse
-	73,  // 154: globular.awareness_graph.AwarenessGraph.EditCheck:output_type -> globular.awareness_graph.EditCheckResponse
-	75,  // 155: globular.awareness_graph.AwarenessGraph.Propose:output_type -> globular.awareness_graph.ProposeResponse
-	78,  // 156: globular.awareness_graph.AwarenessGraph.ReferenceSites:output_type -> globular.awareness_graph.ReferenceSitesResponse
-	101, // 157: globular.awareness_graph.AwarenessGraph.GetArchitectureControlSnapshot:output_type -> globular.awareness_graph.GetArchitectureControlSnapshotResponse
-	103, // 158: globular.awareness_graph.AwarenessGraph.ListArchitectureArtifacts:output_type -> globular.awareness_graph.ListArchitectureArtifactsResponse
-	105, // 159: globular.awareness_graph.AwarenessGraph.GetArchitectureArtifactState:output_type -> globular.awareness_graph.GetArchitectureArtifactStateResponse
-	107, // 160: globular.awareness_graph.AwarenessGraph.GetOntologyNavigationDescriptor:output_type -> globular.awareness_graph.GetOntologyNavigationDescriptorResponse
-	113, // 161: globular.awareness_graph.AwarenessGraph.PrepareArchitectAnswerDisposition:output_type -> globular.awareness_graph.PrepareArchitectAnswerDispositionResponse
-	116, // 162: globular.awareness_graph.AwarenessGraph.RecordArchitectAnswerDisposition:output_type -> globular.awareness_graph.RecordArchitectAnswerDispositionResponse
-	118, // 163: globular.awareness_graph.AwarenessGraph.GetDomainGraph:output_type -> globular.awareness_graph.GetDomainGraphResponse
-	148, // [148:164] is the sub-list for method output_type
-	132, // [132:148] is the sub-list for method input_type
-	132, // [132:132] is the sub-list for extension type_name
-	132, // [132:132] is the sub-list for extension extendee
-	0,   // [0:132] is the sub-list for field type_name
+	74,  // 71: globular.awareness_graph.AuthorityExclusionSet.items:type_name -> globular.awareness_graph.AuthorityExclusion
+	75,  // 72: globular.awareness_graph.ProposeRequest.exclusions:type_name -> globular.awareness_graph.AuthorityExclusionSet
+	24,  // 73: globular.awareness_graph.ProposeResponse.status:type_name -> globular.awareness_graph.ProposeStatus
+	79,  // 74: globular.awareness_graph.ReferenceSitesResponse.families:type_name -> globular.awareness_graph.ReferenceFamily
+	54,  // 75: globular.awareness_graph.ReferenceSitesResponse.authority:type_name -> globular.awareness_graph.GraphAuthority
+	26,  // 76: globular.awareness_graph.ArchitectureSourceStatus.availability:type_name -> globular.awareness_graph.ArchitectureSourceAvailability
+	27,  // 77: globular.awareness_graph.ArchitectureSourceStatus.impact:type_name -> globular.awareness_graph.ArchitectureSourceImpact
+	25,  // 78: globular.awareness_graph.ArchitectureProjectionMeta.availability:type_name -> globular.awareness_graph.ArchitectureAvailability
+	81,  // 79: globular.awareness_graph.ArchitectureProjectionMeta.sources:type_name -> globular.awareness_graph.ArchitectureSourceStatus
+	30,  // 80: globular.awareness_graph.ArchitectureLifecycleAssessment.state:type_name -> globular.awareness_graph.ArchitectureLifecycleState
+	26,  // 81: globular.awareness_graph.ArchitectureLifecycleAssessment.source_availability:type_name -> globular.awareness_graph.ArchitectureSourceAvailability
+	29,  // 82: globular.awareness_graph.ArchitectureDimensionAssessment.state:type_name -> globular.awareness_graph.ArchitectureDimensionState
+	85,  // 83: globular.awareness_graph.ArchitectureDimensionAssessment.explanation:type_name -> globular.awareness_graph.ArchitectureDimensionExplanation
+	31,  // 84: globular.awareness_graph.ArchitectureAttentionItem.severity:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
+	82,  // 85: globular.awareness_graph.ArchitectureControlSnapshot.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
+	89,  // 86: globular.awareness_graph.ArchitectureControlSnapshot.graph_authority:type_name -> globular.awareness_graph.ArchitectureGraphAuthoritySummary
+	88,  // 87: globular.awareness_graph.ArchitectureControlSnapshot.counts_by_class:type_name -> globular.awareness_graph.ArchitectureKeyedCount
+	88,  // 88: globular.awareness_graph.ArchitectureControlSnapshot.assessment_coverage_counts:type_name -> globular.awareness_graph.ArchitectureKeyedCount
+	88,  // 89: globular.awareness_graph.ArchitectureControlSnapshot.closure_counts:type_name -> globular.awareness_graph.ArchitectureKeyedCount
+	88,  // 90: globular.awareness_graph.ArchitectureControlSnapshot.attention_counts_by_severity:type_name -> globular.awareness_graph.ArchitectureKeyedCount
+	87,  // 91: globular.awareness_graph.ArchitectureControlSnapshot.top_attention:type_name -> globular.awareness_graph.ArchitectureAttentionItem
+	90,  // 92: globular.awareness_graph.ArchitectureControlSnapshot.coverage:type_name -> globular.awareness_graph.ArchitectureCoverageSummary
+	91,  // 93: globular.awareness_graph.ArchitectureControlSnapshot.active_task:type_name -> globular.awareness_graph.ArchitectureTaskSummary
+	92,  // 94: globular.awareness_graph.ArchitectureControlSnapshot.completion:type_name -> globular.awareness_graph.ArchitectureCompletionSummary
+	93,  // 95: globular.awareness_graph.ArchitectureControlSnapshot.feedback_context:type_name -> globular.awareness_graph.ArchitectureFeedbackContext
+	83,  // 96: globular.awareness_graph.ArchitectureArtifactSummary.identity:type_name -> globular.awareness_graph.ArchitectureArtifactIdentity
+	32,  // 97: globular.awareness_graph.ArchitectureArtifactSummary.assessment_coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
+	30,  // 98: globular.awareness_graph.ArchitectureArtifactSummary.lifecycle:type_name -> globular.awareness_graph.ArchitectureLifecycleState
+	28,  // 99: globular.awareness_graph.ArchitectureArtifactSummary.closure:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
+	31,  // 100: globular.awareness_graph.ArchitectureArtifactSummary.highest_severity:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
+	25,  // 101: globular.awareness_graph.ArchitectureArtifactSummary.availability:type_name -> globular.awareness_graph.ArchitectureAvailability
+	82,  // 102: globular.awareness_graph.ArchitectureArtifactIndex.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
+	96,  // 103: globular.awareness_graph.ArchitectureArtifactIndex.page:type_name -> globular.awareness_graph.ArchitectureArtifactSummary
+	82,  // 104: globular.awareness_graph.ArchitectureArtifactState.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
+	83,  // 105: globular.awareness_graph.ArchitectureArtifactState.identity:type_name -> globular.awareness_graph.ArchitectureArtifactIdentity
+	32,  // 106: globular.awareness_graph.ArchitectureArtifactState.assessment_coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
+	28,  // 107: globular.awareness_graph.ArchitectureArtifactState.closure:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
+	84,  // 108: globular.awareness_graph.ArchitectureArtifactState.lifecycle:type_name -> globular.awareness_graph.ArchitectureLifecycleAssessment
+	86,  // 109: globular.awareness_graph.ArchitectureArtifactState.dimensions:type_name -> globular.awareness_graph.ArchitectureDimensionAssessment
+	87,  // 110: globular.awareness_graph.ArchitectureArtifactState.attention:type_name -> globular.awareness_graph.ArchitectureAttentionItem
+	94,  // 111: globular.awareness_graph.ArchitectureArtifactState.feedback:type_name -> globular.awareness_graph.ArchitectureScopedFeedbackRef
+	32,  // 112: globular.awareness_graph.ArchitectureNavigationClass.coverage:type_name -> globular.awareness_graph.ArchitectureAssessmentCoverage
+	99,  // 113: globular.awareness_graph.ArchitectureNavigationFamily.classes:type_name -> globular.awareness_graph.ArchitectureNavigationClass
+	82,  // 114: globular.awareness_graph.OntologyNavigationDescriptor.meta:type_name -> globular.awareness_graph.ArchitectureProjectionMeta
+	100, // 115: globular.awareness_graph.OntologyNavigationDescriptor.families:type_name -> globular.awareness_graph.ArchitectureNavigationFamily
+	99,  // 116: globular.awareness_graph.OntologyNavigationDescriptor.unknown_class_fallback:type_name -> globular.awareness_graph.ArchitectureNavigationClass
+	95,  // 117: globular.awareness_graph.GetArchitectureControlSnapshotResponse.snapshot:type_name -> globular.awareness_graph.ArchitectureControlSnapshot
+	28,  // 118: globular.awareness_graph.ListArchitectureArtifactsRequest.closure_filter:type_name -> globular.awareness_graph.ArchitectureArtifactClosure
+	31,  // 119: globular.awareness_graph.ListArchitectureArtifactsRequest.severity_filter:type_name -> globular.awareness_graph.ArchitectureAttentionSeverity
+	97,  // 120: globular.awareness_graph.ListArchitectureArtifactsResponse.index:type_name -> globular.awareness_graph.ArchitectureArtifactIndex
+	98,  // 121: globular.awareness_graph.GetArchitectureArtifactStateResponse.state:type_name -> globular.awareness_graph.ArchitectureArtifactState
+	101, // 122: globular.awareness_graph.GetOntologyNavigationDescriptorResponse.descriptor:type_name -> globular.awareness_graph.OntologyNavigationDescriptor
+	111, // 123: globular.awareness_graph.ArchitectureMutationRefusal.audit:type_name -> globular.awareness_graph.ArchitectureMutationAudit
+	33,  // 124: globular.awareness_graph.ArchitectureDispositionInput.disposition:type_name -> globular.awareness_graph.ArchitectureDisposition
+	34,  // 125: globular.awareness_graph.ArchitectureDispositionInput.reusability:type_name -> globular.awareness_graph.ArchitectureReusability
+	75,  // 126: globular.awareness_graph.ArchitectureDispositionInput.exclusions:type_name -> globular.awareness_graph.AuthorityExclusionSet
+	112, // 127: globular.awareness_graph.PrepareArchitectAnswerDispositionRequest.input:type_name -> globular.awareness_graph.ArchitectureDispositionInput
+	113, // 128: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse.candidate:type_name -> globular.awareness_graph.ArchitectureDispositionCandidate
+	110, // 129: globular.awareness_graph.PrepareArchitectAnswerDispositionResponse.refusal:type_name -> globular.awareness_graph.ArchitectureMutationRefusal
+	35,  // 130: globular.awareness_graph.ArchitectureDispositionReceipt.outcome:type_name -> globular.awareness_graph.ArchitectureDispositionOutcome
+	111, // 131: globular.awareness_graph.ArchitectureDispositionReceipt.audit:type_name -> globular.awareness_graph.ArchitectureMutationAudit
+	112, // 132: globular.awareness_graph.RecordArchitectAnswerDispositionRequest.input:type_name -> globular.awareness_graph.ArchitectureDispositionInput
+	116, // 133: globular.awareness_graph.RecordArchitectAnswerDispositionResponse.receipt:type_name -> globular.awareness_graph.ArchitectureDispositionReceipt
+	110, // 134: globular.awareness_graph.RecordArchitectAnswerDispositionResponse.refusal:type_name -> globular.awareness_graph.ArchitectureMutationRefusal
+	36,  // 135: globular.awareness_graph.AwarenessGraph.Briefing:input_type -> globular.awareness_graph.BriefingRequest
+	42,  // 136: globular.awareness_graph.AwarenessGraph.Impact:input_type -> globular.awareness_graph.ImpactRequest
+	48,  // 137: globular.awareness_graph.AwarenessGraph.Query:input_type -> globular.awareness_graph.QueryRequest
+	51,  // 138: globular.awareness_graph.AwarenessGraph.Resolve:input_type -> globular.awareness_graph.ResolveRequest
+	53,  // 139: globular.awareness_graph.AwarenessGraph.Metadata:input_type -> globular.awareness_graph.MetadataRequest
+	67,  // 140: globular.awareness_graph.AwarenessGraph.Preflight:input_type -> globular.awareness_graph.PreflightRequest
+	71,  // 141: globular.awareness_graph.AwarenessGraph.EditCheck:input_type -> globular.awareness_graph.EditCheckRequest
+	76,  // 142: globular.awareness_graph.AwarenessGraph.Propose:input_type -> globular.awareness_graph.ProposeRequest
+	78,  // 143: globular.awareness_graph.AwarenessGraph.ReferenceSites:input_type -> globular.awareness_graph.ReferenceSitesRequest
+	102, // 144: globular.awareness_graph.AwarenessGraph.GetArchitectureControlSnapshot:input_type -> globular.awareness_graph.GetArchitectureControlSnapshotRequest
+	104, // 145: globular.awareness_graph.AwarenessGraph.ListArchitectureArtifacts:input_type -> globular.awareness_graph.ListArchitectureArtifactsRequest
+	106, // 146: globular.awareness_graph.AwarenessGraph.GetArchitectureArtifactState:input_type -> globular.awareness_graph.GetArchitectureArtifactStateRequest
+	108, // 147: globular.awareness_graph.AwarenessGraph.GetOntologyNavigationDescriptor:input_type -> globular.awareness_graph.GetOntologyNavigationDescriptorRequest
+	114, // 148: globular.awareness_graph.AwarenessGraph.PrepareArchitectAnswerDisposition:input_type -> globular.awareness_graph.PrepareArchitectAnswerDispositionRequest
+	117, // 149: globular.awareness_graph.AwarenessGraph.RecordArchitectAnswerDisposition:input_type -> globular.awareness_graph.RecordArchitectAnswerDispositionRequest
+	119, // 150: globular.awareness_graph.AwarenessGraph.GetDomainGraph:input_type -> globular.awareness_graph.GetDomainGraphRequest
+	37,  // 151: globular.awareness_graph.AwarenessGraph.Briefing:output_type -> globular.awareness_graph.BriefingResponse
+	43,  // 152: globular.awareness_graph.AwarenessGraph.Impact:output_type -> globular.awareness_graph.ImpactResponse
+	50,  // 153: globular.awareness_graph.AwarenessGraph.Query:output_type -> globular.awareness_graph.QueryResponse
+	52,  // 154: globular.awareness_graph.AwarenessGraph.Resolve:output_type -> globular.awareness_graph.ResolveResponse
+	56,  // 155: globular.awareness_graph.AwarenessGraph.Metadata:output_type -> globular.awareness_graph.MetadataResponse
+	68,  // 156: globular.awareness_graph.AwarenessGraph.Preflight:output_type -> globular.awareness_graph.PreflightResponse
+	73,  // 157: globular.awareness_graph.AwarenessGraph.EditCheck:output_type -> globular.awareness_graph.EditCheckResponse
+	77,  // 158: globular.awareness_graph.AwarenessGraph.Propose:output_type -> globular.awareness_graph.ProposeResponse
+	80,  // 159: globular.awareness_graph.AwarenessGraph.ReferenceSites:output_type -> globular.awareness_graph.ReferenceSitesResponse
+	103, // 160: globular.awareness_graph.AwarenessGraph.GetArchitectureControlSnapshot:output_type -> globular.awareness_graph.GetArchitectureControlSnapshotResponse
+	105, // 161: globular.awareness_graph.AwarenessGraph.ListArchitectureArtifacts:output_type -> globular.awareness_graph.ListArchitectureArtifactsResponse
+	107, // 162: globular.awareness_graph.AwarenessGraph.GetArchitectureArtifactState:output_type -> globular.awareness_graph.GetArchitectureArtifactStateResponse
+	109, // 163: globular.awareness_graph.AwarenessGraph.GetOntologyNavigationDescriptor:output_type -> globular.awareness_graph.GetOntologyNavigationDescriptorResponse
+	115, // 164: globular.awareness_graph.AwarenessGraph.PrepareArchitectAnswerDisposition:output_type -> globular.awareness_graph.PrepareArchitectAnswerDispositionResponse
+	118, // 165: globular.awareness_graph.AwarenessGraph.RecordArchitectAnswerDisposition:output_type -> globular.awareness_graph.RecordArchitectAnswerDispositionResponse
+	120, // 166: globular.awareness_graph.AwarenessGraph.GetDomainGraph:output_type -> globular.awareness_graph.GetDomainGraphResponse
+	151, // [151:167] is the sub-list for method output_type
+	135, // [135:151] is the sub-list for method input_type
+	135, // [135:135] is the sub-list for extension type_name
+	135, // [135:135] is the sub-list for extension extendee
+	0,   // [0:135] is the sub-list for field type_name
 }
 
 func init() { file_awareness_graph_proto_init() }
@@ -11855,16 +12024,16 @@ func file_awareness_graph_proto_init() {
 		return
 	}
 	file_awareness_graph_proto_msgTypes[1].OneofWrappers = []any{}
-	file_awareness_graph_proto_msgTypes[57].OneofWrappers = []any{}
-	file_awareness_graph_proto_msgTypes[58].OneofWrappers = []any{}
-	file_awareness_graph_proto_msgTypes[66].OneofWrappers = []any{}
+	file_awareness_graph_proto_msgTypes[59].OneofWrappers = []any{}
+	file_awareness_graph_proto_msgTypes[60].OneofWrappers = []any{}
+	file_awareness_graph_proto_msgTypes[68].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_awareness_graph_proto_rawDesc), len(file_awareness_graph_proto_rawDesc)),
 			NumEnums:      36,
-			NumMessages:   83,
+			NumMessages:   85,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

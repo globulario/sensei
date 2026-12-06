@@ -273,3 +273,37 @@ func closureBlocker(env preMutationEnv) closure.Report {
 			Summary: "question remains unresolved", QuestionIDs: []string{env.QuestionID}, RequiredNextAction: "answer_open_question"}},
 	}
 }
+
+// A pre-mutation ruling (#392) records the same typed exclusions (#385) as a
+// result-stage one: declared ones survive, an explicit empty set is declared
+// "none", and an omitted set stays unknown -- never read as "none".
+func TestPreMutationDispositionDeclaresExclusions(t *testing.T) {
+	cases := []struct {
+		name       string
+		exclusions *[]closureprotocol.Exclusion
+		wantCount  int
+		declared   bool
+	}{
+		{"declared", &[]closureprotocol.Exclusion{{Operation: closureprotocol.OperationExecute, Effects: []closureprotocol.EffectKind{closureprotocol.EffectPush, closureprotocol.EffectOutward}}}, 1, true},
+		{"declared empty", &[]closureprotocol.Exclusion{}, 0, true},
+		{"unknown", nil, 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			env := seedPreMutation(t, true)
+			req := preMutationAnswered(env)
+			req.Exclusions = tc.exclusions
+			cand, err := qd.Prepare(req)
+			if err != nil {
+				t.Fatalf("Prepare: %v", err)
+			}
+			got := cand.Receipt.DeclaredExclusions()
+			if (got != nil) != tc.declared {
+				t.Fatalf("declared = %v, want %v", got != nil, tc.declared)
+			}
+			if got != nil && len(*got) != tc.wantCount {
+				t.Fatalf("exclusions = %+v, want %d", *got, tc.wantCount)
+			}
+		})
+	}
+}

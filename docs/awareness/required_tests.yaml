@@ -2373,6 +2373,27 @@ required_tests:
     protects:
       failure_modes:
         - behavioral.task_claim_scope_blocker_explosion
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesRulingWithUnknownExclusions
+    title: Promotion refuses an authority ruling whose exclusions are unknown
+    protects:
+      invariants:
+        - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+      failure_modes:
+        - failure.sensei.an_authority_ruling_exclusion_was_dropped_and_all_x_except_y_widened_to_all_x
+  - id: golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
+    title: Promotion refuses a proposal that drops or narrows any of the ruling's exclusions
+    protects:
+      invariants:
+        - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+      failure_modes:
+        - failure.sensei.an_authority_ruling_exclusion_was_dropped_and_all_x_except_y_widened_to_all_x
+  - id: golang/extractor/authority_exclusions_import_test.go:TestAuthorityExclusionsFlowIntoTheGraph
+    title: A ruling's typed exclusions compile into the graph, and declared-empty stays distinct from unknown
+    protects:
+      invariants:
+        - invariant.sensei.authority_ruling_exclusions_are_typed_declared_and_preserved
+      failure_modes:
+        - failure.sensei.an_authority_ruling_exclusion_was_dropped_and_all_x_except_y_widened_to_all_x
   - id: golang/architecture/questiondisposition/premutation_test.go:TestPreMutationAnswerIsAdjudicatedThroughTheVerifiedOwner
     title: A pre-mutation answer is adjudicated through the verified question-disposition owner and discharges its blocker
     protects:

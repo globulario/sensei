@@ -58,6 +58,11 @@ type PrepareRequest struct {
 	EffectiveScopeDomain string
 	EffectiveScopeFiles  []string
 
+	// Exclusions are the ruling's typed carve-outs (globulario/sensei#385):
+	// nil = unknown (recorded, but never promotable), non-nil empty = the ruling
+	// declares that it excludes nothing.
+	Exclusions *[]closureprotocol.Exclusion
+
 	EvidenceRefs []string
 
 	// Dialogue is the task's current dialogue document. It is read only for a
@@ -213,6 +218,7 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
 	}
+	declareExclusions(&rc, req.Exclusions)
 	if err := Validate(rc); err != nil {
 		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "%v", err)
 	}
@@ -349,6 +355,7 @@ func preparePreMutation(req PrepareRequest, chain ledger.VerifiedChain) (Disposi
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
 	}
+	declareExclusions(&rc, req.Exclusions)
 	if err := Validate(rc); err != nil {
 		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "%v", err)
 	}
@@ -706,4 +713,17 @@ func cleanSorted(in []string) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// declareExclusions records the ruling's typed exclusions on a receipt
+// (globulario/sensei#385). Both the result-stage and the pre-mutation (#392)
+// paths use it: a ruling recorded on either path without it would read as
+// "exclusions unknown" and stay unpromotable even when the actor declared them.
+func declareExclusions(rc *QuestionDispositionReceipt, exclusions *[]closureprotocol.Exclusion) {
+	if ex := closureprotocol.NormalizeExclusions(exclusions); ex != nil {
+		rc.ExclusionsDeclared = true
+		if len(*ex) > 0 {
+			rc.Exclusions = *ex
+		}
+	}
 }

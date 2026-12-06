@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/globulario/sensei/golang/architecture"
+	"github.com/globulario/sensei/golang/architecture/closureprotocol"
 	"github.com/globulario/sensei/golang/architecture/identity"
 	qd "github.com/globulario/sensei/golang/architecture/questiondisposition"
 	"github.com/globulario/sensei/golang/architecture/tasksession"
@@ -67,6 +68,7 @@ func runDispositionQuestion(args []string) int {
 	fs.StringVar(&scopeDomain, "scope-domain", "", "effective scope domain (must not broaden the question)")
 	fs.Var(&scopeFiles, "scope-file", "effective scope file (repeatable)")
 	fs.Var(&evidence, "evidence", "evidence ref (repeatable)")
+	exclusions := fs.String("exclusions", "", "typed exclusions of this ruling as a JSON array ('[]' = excludes nothing); omitted = UNKNOWN, which keeps the answer unpromotable")
 	fs.StringVar(&format, "format", "text", "output format: text|yaml|json")
 	if err := fs.Parse(args); err != nil {
 		if err == flag.ErrHelp {
@@ -85,6 +87,14 @@ func runDispositionQuestion(args []string) int {
 
 	if list {
 		return runDispositionList(dir, format)
+	}
+
+	var declaredExclusions *[]closureprotocol.Exclusion
+	if flagWasSet(fs, "exclusions") {
+		if declaredExclusions, err = parseExclusionsJSON(*exclusions); err != nil {
+			fmt.Fprintln(os.Stderr, "disposition-question:", err)
+			return 2
+		}
 	}
 
 	var answerBytes []byte
@@ -117,6 +127,7 @@ func runDispositionQuestion(args []string) int {
 		AnswerBytes:          answerBytes,
 		EffectiveScopeDomain: scopeDomain,
 		EffectiveScopeFiles:  scopeFiles,
+		Exclusions:           declaredExclusions,
 		EvidenceRefs:         evidence,
 	})
 	if err != nil {
