@@ -1,0 +1,21 @@
+# Merge friction (see the reasoning in the PR that added this file).
+#
+# These three corpus files are append-only: `sensei propose` only ever adds
+# entries at the end, so two branches that each record a scar always conflict
+# on the same final lines. Git's built-in union driver keeps both sides'
+# additions, which is the correct merge. Nothing needs to be installed.
+# A union merge that produced a broken corpus would still fail CI:
+# `sensei check` and `scripts/build-awareness-graph-self.sh --check`
+# validate strict YAML, unique ids and references.
+#
+# invariants.yaml and the other corpus files are edited in place, so they keep
+# the normal merge: a silent union there could garble an entry.
+docs/awareness/failure_modes.yaml   merge=union
+docs/awareness/forbidden_fixes.yaml merge=union
+docs/awareness/required_tests.yaml  merge=union
+
+# Generated artifacts (golang/server/embeddata/*, docs/awareness/generated/*)
+# still conflict, on purpose: the right resolution is to regenerate, not to
+# pick a side. Resolve them with the existing generator, which overwrites them
+# from the merged sources:
+#   scripts/build-awareness-graph-self.sh && git add -A
