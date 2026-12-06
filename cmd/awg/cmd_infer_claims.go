@@ -178,6 +178,16 @@ func buildInferClaimsResult(root string, opts inferClaimsOptions, reg *inference
 	if err != nil {
 		return inferClaimsBuildResult{}, err
 	}
+	extracted, excludedDocFacts := withoutRefreshOutputDocFacts(report.Facts)
+	report.Facts = extracted
+	if excludedDocFacts > 0 {
+		report.Limitations = append(report.Limitations, architecture.Limitation{
+			Source: "infer_claims", Scope: "refresh_outputs",
+			Reason: fmt.Sprintf("%d documentation fact(s) citing refresh and generator outputs (%s) were not read; those files are derived, and their knowledge reaches claims through the graph",
+				excludedDocFacts, strings.Join(refreshOutputRoots, ", ")),
+			Blocking: false,
+		})
+	}
 	result := inferClaimsBuildResult{FactCount: len(report.Facts)}
 	for _, fact := range report.Facts {
 		if fact.Extractor == "go_semantic_extractor" {
@@ -313,6 +323,45 @@ func inferClaimsCitedFiles(facts []normalizedInvariantFact) []string {
 		}
 	}
 	return out
+}
+
+// refreshOutputRoots are the repository-relative roots whose contents
+// `sensei import --refresh` regenerates on every run: bootstrap's generators
+// write docs/awareness/generated, and project reconstruction publishes
+// .sensei/project. Both are compiled into the project graph, so their
+// knowledge reaches claims through --graph-nt.
+//
+// Documentation facts never cite them (#403). Citing them let a refresh make
+// its own scan unbindable, because it rewrites committed outputs. This is not
+// an exemption from the uncommitted-source check: a fact that does not cite a
+// file is not bound to its bytes, and every file a fact does cite is still
+// checked. Exempting cited files instead would bind facts to a revision that
+// lacks the cited bytes.
+var refreshOutputRoots = []string{"docs/awareness/generated", ".sensei/project"}
+
+func isRefreshOutputPath(rel string) bool {
+	rel = filepath.ToSlash(filepath.Clean(strings.TrimSpace(rel)))
+	for _, root := range refreshOutputRoots {
+		if rel == root || strings.HasPrefix(rel, root+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// withoutRefreshOutputDocFacts drops the documentation facts that cite a
+// refresh output and reports how many it dropped. Other facts are kept.
+func withoutRefreshOutputDocFacts(facts []normalizedInvariantFact) ([]normalizedInvariantFact, int) {
+	kept := make([]normalizedInvariantFact, 0, len(facts))
+	dropped := 0
+	for _, f := range facts {
+		if f.Kind == "documentation_claim" && isRefreshOutputPath(f.Evidence.SourceFile) {
+			dropped++
+			continue
+		}
+		kept = append(kept, f)
+	}
+	return kept, dropped
 }
 
 func summarizeUncommittedPaths(paths []string) string {

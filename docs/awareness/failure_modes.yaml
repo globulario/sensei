@@ -2425,3 +2425,18 @@ failure_modes:
       - golang/architecture/questionpromotion/exclusions_test.go:TestPromotionRefusesDroppedOrNarrowedExclusions
     evidence:
       - 'Sensei Code ruling 156: the internal checkpoint publish was authorized with push, remote publication, deploy and messaging excluded. The staged contract_unknown proposal said only ''Authorize'' (#385).'
+  - id: failure.refresh_outputs_cited_as_doc_facts_make_the_refresh_s_own_sc
+    title: Refresh outputs cited as doc facts make the refresh's own scan unbindable
+    severity: high
+    description: infer-claims extracted documentation facts from docs/awareness/generated/**, which sensei import --refresh regenerates on every run (bootstrap generators; reconstruction publishes .sensei/project/**). After a committed import and a later committed code change, the refresh rewrote committed generator outputs, so the cited-file check found the tree differed from HEAD and standalone infer-claims --graph-nt --include-docs refused with 'requires resolved repository revision or tree binding'. Doc facts in infer-claims feed no inference rule; the knowledge in those files reaches claims through the graph.
+    protects:
+      files:
+        - cmd/awg/cmd_infer_claims.go
+    related_invariants:
+      - awareness.closure_is_revision_scope_and_task_bound
+      - awareness.governed_direction_records_must_be_claim_consumable
+    required_tests:
+      - cmd/awg/cmd_import_test.go:TestStandaloneInferClaimsWithDocsSucceedsAfterImportRefresh
+      - cmd/awg/cmd_infer_claims_test.go:TestInferClaimsDocFactsExcludeRefreshOutputs
+    evidence:
+      - 'globulario/sensei#403: after import --refresh, uncommitted cited files were docs/awareness/generated/{components,library_api_contracts,source_symbols,tests}.yaml only; infer-claims refused'
