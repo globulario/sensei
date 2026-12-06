@@ -2802,6 +2802,12 @@ test_symbols:
     package: main
     language: go
     doc: "TestCLIDispositionHappyPath: `disposition-question` records an answered+reusable\ndisposition and reports promote_reusable; exit 0, correctness_certified:false."
+  - id: cmd/awg/cmd_disposition_question_test.go:TestCLIDispositionSupersedes
+    file: cmd/awg/cmd_disposition_question_test.go
+    symbol: TestCLIDispositionSupersedes
+    package: main
+    language: go
+    doc: "TestCLIDispositionSupersedes (#409): -supersedes records a governed\nsupersession of the latest receipt (uncontested, history kept), and naming a\nreceipt that is no longer the latest is refused fail-closed (exit 3)."
   - id: cmd/awg/cmd_disposition_question_test.go:TestCLIDispositionUnauthorizedFailsClosed
     file: cmd/awg/cmd_disposition_question_test.go
     symbol: TestCLIDispositionUnauthorizedFailsClosed
@@ -20908,6 +20914,42 @@ test_symbols:
     package: questiondisposition_test
     language: go
     doc: "#404 (INV-CLOSURE-LIVENESS). A task dialogue that arrives carrying an\nunverified adjudication -- adjudicate-answer run on a copy outside the task,\nthen copied back by hand -- is demoted to recorded in the task's view, and\nthe next action is adjudicate_answer. That action must be a real discharge\npath: the verified owner adjudicates the very answer the file still marks\nadjudicated, and once its receipt exists the task's view holds the answer\naccepted and the blocker discharged."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestContestedReceiptsAreResolvedBySupersession
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestContestedReceiptsAreResolvedBySupersession
+    package: questiondisposition_test
+    language: go
+    doc: "(4) Two receipts that do not form a chain stay contested, exactly as before.\nTask control names supersession of the latest of them, and that supersession\nresolves the contest; naming the earlier one is stale."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestEditedStatementNamesSupersessionThatDischargesTheBlocker
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestEditedStatementNamesSupersessionThatDischargesTheBlocker
+    package: questiondisposition_test
+    language: go
+    doc: "(1) The statement was edited after the disposition. Task control names\nsupersession of the exact latest receipt, and the superseding receipt,\nrecorded by the verified owner under the grant, discharges the blocker\nwithout deleting the superseded receipt."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestLinearSupersessionChainFoldsToItsLatestLink
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestLinearSupersessionChainFoldsToItsLatestLink
+    package: questiondisposition_test
+    language: go
+    doc: "(5) A linear supersession chain folds to one uncontested decision, its latest\nlink; a receipt appended beside the chain without naming its head contests it."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestReceiptDigestsWithoutSupersessionAreUnchanged
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestReceiptDigestsWithoutSupersessionAreUnchanged
+    package: questiondisposition_test
+    language: go
+    doc: "(6) The supersedes field is omitempty: every receipt recorded before #409\nkeeps its digest byte for byte."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestSupersessionNamingANonLatestReceiptIsRefused
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestSupersessionNamingANonLatestReceiptIsRefused
+    package: questiondisposition_test
+    language: go
+    doc: "(2) A supersession must name the CURRENT latest receipt for the question;\nanything else is a stale supersession and appends nothing."
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestSupersessionWithoutGrantOrIdentityIsRefused
+    file: golang/architecture/questiondisposition/supersession_test.go
+    symbol: TestSupersessionWithoutGrantOrIdentityIsRefused
+    package: questiondisposition_test
+    language: go
+    doc: "(3) Supersession is a disposition: without the grant, or without a verified\nidentity, the owner refuses it exactly as it refuses a first disposition."
   - id: golang/architecture/questiongen/closure_liveness_test.go:TestCurrentSourceDerivedClaimClosesWithoutAQuestion
     file: golang/architecture/questiongen/closure_liveness_test.go
     symbol: TestCurrentSourceDerivedClaimClosesWithoutAQuestion
@@ -24748,6 +24790,12 @@ test_symbols:
     symbol: TestUncertifiableClassificationRemainsVisible
     package: taskcontrol
     language: go
+  - id: golang/architecture/taskcontrol/supersession_liveness_test.go:TestDecisionNamingAnotherAnswerNamesSupersession
+    file: golang/architecture/taskcontrol/supersession_liveness_test.go
+    symbol: TestDecisionNamingAnotherAnswerNamesSupersession
+    package: taskcontrol
+    language: go
+    doc: "#409 (INV-CLOSURE-LIVENESS). A governed decision exists for the question but\nnames an answer or statement the dialogue no longer carries, so it\nadjudicated nothing and the recorded answer stays recorded. That is not a\nresolved lifecycle: the one path out is a governed supersession of the\ndecision's receipt, named with the exact receipt to supersede."
   - id: golang/architecture/tasksession/admission_request_path_test.go:TestResolveCurrentAdmissionRequestPathFallsBackToPrepareTime
     file: golang/architecture/tasksession/admission_request_path_test.go
     symbol: TestResolveCurrentAdmissionRequestPathFallsBackToPrepareTime

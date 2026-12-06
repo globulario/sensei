@@ -2520,3 +2520,67 @@ required_tests:
         - closure.only_question_disposition_owner_records_question_outcomes
       failure_modes:
         - failure.a_hand_copied_adjudication_without_a_disposition_receipt_is
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestEditedStatementNamesSupersessionThatDischargesTheBlocker
+    title: An edited statement names supersede_disposition and a verified, granted supersession discharges the blocker without deleting history
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestSupersessionNamingANonLatestReceiptIsRefused
+    title: A supersession that does not name the question's current latest receipt is refused as stale and appends nothing
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestSupersessionWithoutGrantOrIdentityIsRefused
+    title: A disposition supersession without the question-disposition grant or a verified identity is refused
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestContestedReceiptsAreResolvedBySupersession
+    title: Non-chained receipts stay contested and a supersession of the latest contested receipt resolves the contest
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestLinearSupersessionChainFoldsToItsLatestLink
+    title: A linear supersession chain folds to its latest link uncontested; a receipt beside the chain contests it
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/questiondisposition/supersession_test.go:TestReceiptDigestsWithoutSupersessionAreUnchanged
+    title: Question disposition receipts without supersession keep their pre-409 digests
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: golang/architecture/taskcontrol/supersession_liveness_test.go:TestDecisionNamingAnotherAnswerNamesSupersession
+    title: A governed decision naming another answer, an outdated statement, or a contest names supersede_disposition, never a resolved lifecycle
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+  - id: cmd/awg/cmd_disposition_question_test.go:TestCLIDispositionSupersedes
+    title: disposition-question --supersedes records an uncontested supersession and refuses a stale receipt reference
+    protects:
+      invariants:
+        - closure.liveness_every_blocker_has_a_discharge_path
+        - closure.only_question_disposition_owner_records_question_outcomes
+      failure_modes:
+        - failure.a_question_disposition_naming_an_outdated_answer_digest_leav

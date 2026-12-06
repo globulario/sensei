@@ -2462,3 +2462,22 @@ failure_modes:
       - 'globulario/sensei#404: the adjudicate-answer refusal is path-based; a dialogue adjudicated outside a task and copied back carried accepted_for_question with no disposition receipt'
       - TestTaskDialogueDemotesAdjudicationWithoutDispositionReceipt and TestHandCopiedAdjudicationNamesAdjudicationThroughTheVerifiedOwner failed before the fix (accepted_for_question honoured); TestGovernedFoldNeverLeavesAPartialAdjudication failed (question resolved by a failed fold)
     contract: In a task, an adjudicated answer status (accepted_for_question, rejected, superseded) counts only when an uncontested governed question-disposition decision names that exact answer id and statement digest; any other is read as recorded and named as an adjudication obligation through disposition-question. Offline dialogue evaluation is unchanged.
+  - id: failure.a_question_disposition_naming_an_outdated_answer_digest_leav
+    title: A question disposition naming an outdated answer digest leaves its question with no discharge path
+    severity: high
+    description: 'Issue #409: an answered disposition naming an answer id or statement digest the task dialogue no longer carries (statement edited after the disposition) adjudicated nothing, yet task control counted it as a decision and read the question as lifecycle already resolved (next action complete_task with the answer still recorded). Re-running disposition-question appended a second receipt that only made the question contested, and a contested question''s adjudicate_answer hint recorded yet another contesting receipt.'
+    protects:
+      files:
+        - golang/architecture/taskcontrol/project.go
+        - golang/architecture/questiondisposition/state.go
+        - golang/architecture/questiondisposition/prepare.go
+    related_invariants:
+      - closure.liveness_every_blocker_has_a_discharge_path
+      - closure.only_question_disposition_owner_records_question_outcomes
+    required_tests:
+      - golang/architecture/taskcontrol/supersession_liveness_test.go:TestDecisionNamingAnotherAnswerNamesSupersession
+      - golang/architecture/questiondisposition/supersession_test.go:TestEditedStatementNamesSupersessionThatDischargesTheBlocker
+    evidence:
+      - before the fix taskcontrol.Project selected complete_task for a question whose only decision named an older statement digest
+      - a second disposition-question for the same question was recorded as contested, never as a resolution
+    contract: A governed question decision discharges a task question only when it names the dialogue's current answer id and statement digest; otherwise task control names a governed supersession of the question's latest receipt, which the same owner records under the same verified identity and grant.

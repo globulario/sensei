@@ -887,3 +887,15 @@ forbidden_fixes:
       - closure.liveness_every_blocker_has_a_discharge_path
     reason: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
     contract: In a task, an adjudicated answer status counts only when an uncontested governed disposition decision names that exact answer id and statement digest; the task view, not the file path or the dialogue's governance field, decides.
+  - id: forbidden_fix.settle_a_stale_or_contested_question_disposition_by_another
+    title: Settle a stale or contested question disposition by another plain disposition, or by rewriting or dropping the prior receipt
+    summary: Recording a second disposition without --supersedes only contests the question (no discharge path). Letting the newest receipt win silently, treating any recorded decision as resolving the question, accepting a supersession of a non-latest receipt, or deleting/overwriting the old receipt each erases governed history or lets a stale writer win. Task control must also never read a decision that names another answer id or statement digest as a resolved lifecycle.
+    protects:
+      files:
+        - golang/architecture/questiondisposition/state.go
+        - golang/architecture/taskcontrol/project.go
+    related_invariants:
+      - closure.liveness_every_blocker_has_a_discharge_path
+      - closure.only_question_disposition_owner_records_question_outcomes
+    reason: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.
+    contract: A question disposition that no longer matches the dialogue's current answer is replaced only by a governed supersession that names the question's current latest receipt, recorded by the question-disposition owner under a verified identity and grant.sensei.question_disposition; prior receipts stay on the ledger and a receipt that does not extend the chain contests it.

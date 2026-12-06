@@ -33,6 +33,10 @@ const (
 	// CodeAnswerNotRecorded: a pre-mutation answered disposition names an
 	// answer the task dialogue does not record for that question (#392).
 	CodeAnswerNotRecorded = "questiondisposition.answer_not_recorded"
+
+	// CodeStaleSupersession: a superseding disposition does not name the
+	// current latest receipt recorded for its question (#409).
+	CodeStaleSupersession = "questiondisposition.stale_supersession"
 )
 
 // Error is a typed pre-commit failure. Nothing was appended to the ledger.

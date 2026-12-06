@@ -119,6 +119,13 @@ type QuestionDispositionReceipt struct {
 
 	EvidenceRefs []string `json:"evidence_refs,omitempty" yaml:"evidence_refs,omitempty"`
 
+	// Supersedes is the receipt digest of the disposition this one supersedes
+	// (#409): the latest receipt recorded for the question when this one was
+	// recorded. A superseding receipt replaces that decision in the fold without
+	// deleting it. Empty, and omitted, for an ordinary disposition, so receipts
+	// recorded before #409 keep their digests.
+	Supersedes string `json:"supersedes_receipt_digest_sha256,omitempty" yaml:"supersedes_receipt_digest_sha256,omitempty"`
+
 	Producer   string `json:"producer" yaml:"producer"`
 	DisposedAt string `json:"disposed_at" yaml:"disposed_at"`
 
@@ -205,6 +212,9 @@ func Validate(in QuestionDispositionReceipt) error {
 		if in.AnswerID != "" || in.AnswerBytesDigestSHA256 != "" {
 			return errors.New("dismissed/deferred disposition carries no answer")
 		}
+	}
+	if in.Supersedes != "" && !isHex64(in.Supersedes) {
+		return errors.New("question disposition: supersedes must be a 64-hex receipt digest")
 	}
 	if !in.ExclusionsDeclared && len(in.Exclusions) > 0 {
 		return errors.New("question disposition: exclusions present but not declared")

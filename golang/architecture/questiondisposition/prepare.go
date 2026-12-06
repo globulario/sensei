@@ -70,6 +70,12 @@ type PrepareRequest struct {
 	// records for exactly this question; the answer's statement is then the
 	// canonical answer bytes. Ignored at the result stage.
 	Dialogue *architecture.DialogueDocument
+
+	// Supersedes, when set, makes this a governed supersession (#409): the
+	// receipt digest of the CURRENT latest disposition for the question, which
+	// this one replaces in the fold without deleting it. Naming any other
+	// receipt is refused as stale. Empty records an ordinary disposition.
+	Supersedes string
 }
 
 // DispositionCandidate is a fully reconstructed, digest-checked, validated
@@ -215,6 +221,7 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		EffectiveScopeDomain:                 strings.TrimSpace(req.EffectiveScopeDomain),
 		EffectiveScopeFiles:                  cleanSorted(req.EffectiveScopeFiles),
 		EvidenceRefs:                         cleanSorted(req.EvidenceRefs),
+		Supersedes:                           strings.TrimSpace(req.Supersedes),
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
 	}
@@ -227,6 +234,9 @@ func Prepare(req PrepareRequest) (DispositionCandidate, error) {
 		return DispositionCandidate{}, qdErr(CodeDigestMismatch, "receipt digest: %v", err)
 	}
 	rc.ReceiptDigestSHA256 = digest
+	if err := checkSupersession(req.TaskDirectory, chain, rc); err != nil {
+		return DispositionCandidate{}, err
+	}
 
 	bytes, err := closureprotocol.CanonicalJSON(rc)
 	if err != nil {
@@ -352,6 +362,7 @@ func preparePreMutation(req PrepareRequest, chain ledger.VerifiedChain) (Disposi
 		EffectiveScopeDomain:                 strings.TrimSpace(req.EffectiveScopeDomain),
 		EffectiveScopeFiles:                  cleanSorted(req.EffectiveScopeFiles),
 		EvidenceRefs:                         cleanSorted(req.EvidenceRefs),
+		Supersedes:                           strings.TrimSpace(req.Supersedes),
 		Producer:                             GeneratedBy,
 		DisposedAt:                           disposedAt,
 	}
@@ -364,6 +375,9 @@ func preparePreMutation(req PrepareRequest, chain ledger.VerifiedChain) (Disposi
 		return DispositionCandidate{}, qdErr(CodeDigestMismatch, "receipt digest: %v", err)
 	}
 	rc.ReceiptDigestSHA256 = digest
+	if err := checkSupersession(req.TaskDirectory, chain, rc); err != nil {
+		return DispositionCandidate{}, err
+	}
 	bytes, err := closureprotocol.CanonicalJSON(rc)
 	if err != nil {
 		return DispositionCandidate{}, qdErr(CodeInvalidReceipt, "canonical marshal: %v", err)
@@ -377,6 +391,52 @@ func preparePreMutation(req PrepareRequest, chain ledger.VerifiedChain) (Disposi
 		AnchorEntryDigestSHA256:        anchor.entry.Entry.EntryDigestSHA256,
 		PriorDispositions:              dispositionsForQuestionResult(req.TaskDirectory, chain, req.QuestionID, StagePreMutation, ""),
 	}, nil
+}
+
+// checkSupersession refuses a superseding receipt unless it names the current
+// latest receipt for its question in this verified snapshot (#409). A receipt
+// already on the ledger is an exact replay and is not re-checked: it was the
+// latest when it was recorded. An ordinary receipt is never checked here; a
+// second one contests the first, as it always has.
+func checkSupersession(taskDir string, chain ledger.VerifiedChain, rc QuestionDispositionReceipt) error {
+	if rc.Supersedes == "" {
+		return nil
+	}
+	receipts, err := chainReceipts(taskDir, chain)
+	if err != nil {
+		return err
+	}
+	for _, prior := range receipts {
+		if prior.ReceiptDigestSHA256 == rc.ReceiptDigestSHA256 {
+			return nil
+		}
+	}
+	fold := foldQuestion(receipts, rc.QuestionID)
+	if len(fold) == 0 {
+		return qdErr(CodeStaleSupersession, "question %q has no recorded disposition to supersede", rc.QuestionID)
+	}
+	if latest := fold[len(fold)-1].ReceiptDigestSHA256; latest != rc.Supersedes {
+		return qdErr(CodeStaleSupersession, "supersedes %s, but the latest disposition for %q is %s", rc.Supersedes, rc.QuestionID, latest)
+	}
+	return nil
+}
+
+// chainReceipts reads every disposition receipt in the verified snapshot, in
+// sequence order. An unreadable receipt fails closed: a supersession cannot be
+// judged against a history it cannot read.
+func chainReceipts(taskDir string, chain ledger.VerifiedChain) ([]QuestionDispositionReceipt, error) {
+	var out []QuestionDispositionReceipt
+	for _, ve := range chain.Entries {
+		if ve.Entry.EventType != closureprotocol.LedgerEventQuestionDispositionRecorded {
+			continue
+		}
+		rc, _, err := readDispositionReceipt(taskDir, ve)
+		if err != nil {
+			return nil, qdErr(CodeReloadFailed, "%v", err)
+		}
+		out = append(out, rc)
+	}
+	return out, nil
 }
 
 // controlProjection is one verified task_control_projected event and the
