@@ -2373,3 +2373,17 @@ required_tests:
     protects:
       failure_modes:
         - behavioral.task_claim_scope_blocker_explosion
+  - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    title: Reconstructed project graph carries only repository-relative authoredIn, including adopted knowledge at its published path
+    protects:
+      invariants:
+        - awareness.governed_direction_records_must_be_claim_consumable
+      failure_modes:
+        - failure.imported_project_graph_records_absolute_host_authoredin_path
+  - id: cmd/awg/cmd_import_test.go:TestImportRefreshSynthesizesGovernedDirectionalClaim
+    title: import --refresh turns an accepted intended decision of the imported repository into a governed directional claim
+    protects:
+      invariants:
+        - awareness.governed_direction_records_must_be_claim_consumable
+      failure_modes:
+        - failure.imported_project_graph_records_absolute_host_authoredin_path

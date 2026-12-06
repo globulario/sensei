@@ -3437,6 +3437,12 @@ test_symbols:
     symbol: TestImportRefreshBuildsTaskReadyProjectKnowledge
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestImportRefreshSynthesizesGovernedDirectionalClaim
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestImportRefreshSynthesizesGovernedDirectionalClaim
+    package: main
+    language: go
+    doc: "TestImportRefreshSynthesizesGovernedDirectionalClaim is the end-to-end proof\nfor #395: through `sensei import --refresh`, an accepted intended decision\nauthored in the imported repository becomes a governed directional claim in\nthe published project claims, with the bridge active and no \"lacks authoredIn\nsource provenance\" limitation."
   - id: cmd/awg/cmd_import_test.go:TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
     file: cmd/awg/cmd_import_test.go
     symbol: TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
@@ -3467,6 +3473,12 @@ test_symbols:
     symbol: TestProjectPublicationWithInvalidAndAbsentPrior
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    package: main
+    language: go
+    doc: "TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn pins #395:\nthe imported project graph must carry authoredIn provenance relative to the\nimported repository root, never the host checkout's absolute path, which is\nnon-portable and which the governed-direction bridge rightly discards."
   - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectRefusesAnUncommittedWorkingTree
     file: cmd/awg/cmd_import_test.go
     symbol: TestReconstructImportedProjectRefusesAnUncommittedWorkingTree

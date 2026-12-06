@@ -847,3 +847,12 @@ forbidden_fixes:
     related_invariants:
       - awareness.task_claim_scoping_is_task_local_and_explainable
     reason: Decisions record policy id and version; widening v1's supported operations would silently change what every recorded v1 decision meant. New capability goes in a new policy version (admission.strict.v2).
+  - id: forbidden_fix.make_normalizefileanchor_accept_absolute_host_authoredin_pat
+    title: Make normalizeFileAnchor accept absolute host authoredIn paths
+    summary: 'Accepting absolute authoredIn in the governed-direction bridge would make directional claims cite non-portable host paths (/mnt/..., /tmp/...) whose digest and meaning change per checkout. The defect is in the producer: the importer must emit repository-relative authoredIn (StripPathPrefixes=[checkout root]); the bridge''s rejection of absolute paths is deliberate.'
+    protects:
+      files:
+        - golang/architecture/inference/governed_direction.go
+    related_invariants:
+      - awareness.governed_direction_records_must_be_claim_consumable
+    reason: 'Accepting absolute authoredIn in the governed-direction bridge would make directional claims cite non-portable host paths (/mnt/..., /tmp/...) whose digest and meaning change per checkout. The defect is in the producer: the importer must emit repository-relative authoredIn (StripPathPrefixes=[checkout root]); the bridge''s rejection of absolute paths is deliberate.'

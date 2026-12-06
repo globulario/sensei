@@ -82,12 +82,21 @@ func consumedFrom(rep extractor.ImportReport) []publication.ConsumedFile {
 }
 
 func compileAwarenessInputs(inputDirs []string, repositoryIdentity, repo, domain, sourceSet string, strict bool) ([]byte, int, []publication.ConsumedFile, error) {
+	return compileAwarenessInputsRelativeTo(inputDirs, nil, repositoryIdentity, repo, domain, sourceSet, strict)
+}
+
+// compileAwarenessInputsRelativeTo is compileAwarenessInputs for callers that
+// read the sources through absolute paths: stripPrefixes (the checkout root)
+// are stripped from every emitted authoredIn literal so the graph records
+// repository-relative provenance instead of a host-specific path (#395).
+func compileAwarenessInputsRelativeTo(inputDirs, stripPrefixes []string, repositoryIdentity, repo, domain, sourceSet string, strict bool) ([]byte, int, []publication.ConsumedFile, error) {
 	scopedRepo := strings.TrimSpace(repo)
 	sources := make([]graphbuild.SourceRoot, 0, len(inputDirs))
 	for _, dir := range inputDirs {
 		root := graphbuild.SourceRoot{
 			FilesystemPath:     dir,
 			IdentityRoot:       dir,
+			StripPathPrefixes:  stripPrefixes,
 			RepositoryDomain:   scopedRepo,
 			DefaultDomain:      strings.TrimSpace(domain),
 			DefaultSourceSet:   strings.TrimSpace(sourceSet),

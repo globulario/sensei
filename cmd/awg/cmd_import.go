@@ -832,7 +832,7 @@ func reconstructImportedProject(root, domain string, includeHistory bool) (phase
 	awarenessDir := filepath.Join(root, "docs", "awareness")
 	generatedDir := filepath.Join(awarenessDir, "generated")
 
-	raw, _, _, err := compileAwarenessInputs([]string{awarenessDir, generatedDir}, domain, domain, "", "", false)
+	raw, _, _, err := compileAwarenessInputsRelativeTo([]string{awarenessDir, generatedDir}, []string{root}, domain, domain, "", "", false)
 	if err != nil {
 		return phase2Readiness{}, err
 	}
@@ -864,10 +864,11 @@ func reconstructImportedProject(root, domain string, includeHistory bool) (phase
 	}
 
 	compileFinal := func() ([]byte, error) {
-		finalRaw, _, _, compileErr := compileAwarenessInputs([]string{awarenessDir, generatedDir, knowledgeDir}, domain, domain, "", "", false)
+		finalRaw, _, _, compileErr := compileAwarenessInputsRelativeTo([]string{awarenessDir, generatedDir, knowledgeDir}, []string{root}, domain, domain, "", "", false)
 		if compileErr != nil {
 			return nil, compileErr
 		}
+		finalRaw = publishedKnowledgeProvenance(finalRaw, root, projectDir, activeProjectDir)
 		finalGraph, _, _, _ := finalizeBuildArtifact(canonicalProjectNTriples(finalRaw))
 		if errs := extractor.ValidateNTriples(strings.NewReader(string(finalGraph))); len(errs) > 0 {
 			return nil, fmt.Errorf("compiled final project graph is invalid: %v", errs[0])
@@ -918,17 +919,23 @@ func reconstructImportedProject(root, domain string, includeHistory bool) (phase
 		IncludeHistory:    includeHistory,
 		GraphDigest:       graphDigest,
 		GraphDigestStatus: architecture.GraphDigestResolved,
+		// The staged graph is exactly the bytes graphDigest names, so the
+		// governed-direction bridge reads the repository's accepted intended
+		// and desired records from it rather than staying inactive (#395).
+		GraphNT: graphPath,
 	}, reg)
 	claimsData, claims := inferenceResult.Rendered, inferenceResult.Document
-	if inferenceErr != nil {
-		return phase2Readiness{}, inferenceErr
-	}
 	// A project family binds its graph, claims, and receipt to one revision.
 	// When the scan could not be bound to the committed tree, that binding
 	// cannot be made truthfully, so the import refuses here rather than
 	// publishing a family that describes a revision it was not read from.
+	// Checked before inferenceErr: an unbound scan is also why the governed
+	// bridge refuses, and the uncommitted files are the cause to report.
 	if inferenceResult.UnboundRevisionReason != "" {
 		return phase2Readiness{}, fmt.Errorf("project reconstruction requires a committed working tree: %s; commit or stash those files, or reconstruct from a clean checkout", inferenceResult.UnboundRevisionReason)
+	}
+	if inferenceErr != nil {
+		return phase2Readiness{}, inferenceErr
 	}
 	if err := writeFileAtomic(claimsPath, claimsData); err != nil {
 		return phase2Readiness{}, err
@@ -1758,6 +1765,26 @@ func eligibleProjectSourceFiles(root string) ([]string, error) {
 	})
 	sort.Strings(files)
 	return files, err
+}
+
+// publishedKnowledgeProvenance rewrites authoredIn literals that name the
+// transient staging directory to the published project directory the family is
+// renamed into (#395). Adopted knowledge is compiled from staging, so without
+// this the graph cites a randomly named directory that no longer exists after
+// publication, and its digest changes on every refresh of the same revision.
+func publishedKnowledgeProvenance(raw []byte, root, stagingDir, publishedDir string) []byte {
+	stagingRel, err := filepath.Rel(root, stagingDir)
+	if err != nil {
+		return raw
+	}
+	publishedRel, err := filepath.Rel(root, publishedDir)
+	if err != nil {
+		return raw
+	}
+	prefix := rdf.IRI(rdf.PropAuthoredIn) + ` "`
+	return bytes.ReplaceAll(raw,
+		[]byte(prefix+filepath.ToSlash(stagingRel)+"/"),
+		[]byte(prefix+filepath.ToSlash(publishedRel)+"/"))
 }
 
 func relativeProjectPath(root, path string) string {
