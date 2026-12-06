@@ -32,13 +32,13 @@ const (
 	SchemaVersion = "1"
 	GeneratedBy   = "sensei admission"
 
-	// PolicyStrictID is the default policy. v2 adds the create operation
-	// (globulario/sensei#394); v1 is kept unchanged so decisions recorded under
-	// it keep their meaning, and it still refuses create.
-	PolicyStrictID        = "admission.strict.v2"
-	PolicyStrictVersion   = "v2"
-	PolicyStrictV1ID      = "admission.strict.v1"
-	PolicyStrictV1Version = "v1"
+	// PolicyStrictID is the only selectable policy. v2 added the create
+	// operation (globulario/sensei#394). admission.strict.v1 is no longer
+	// selectable: a recorded v1 decision carries its own policy id, version and
+	// limitations, and Verify never re-resolves the policy, so it keeps its
+	// meaning without v1 being offered for new admissions.
+	PolicyStrictID      = "admission.strict.v2"
+	PolicyStrictVersion = "v2"
 
 	ModeInspect = "inspect"
 	ModeModify  = "modify"
@@ -388,17 +388,6 @@ func DefaultPolicies() ([]Policy, error) {
 			"admission verifies bounded scope only; correctness requires external proof",
 			"create admits only a new file at the exact declared path, never a canonical awareness or intent source",
 			"admission does not support delete, rename, copy, chmod, submodule, or generated-tree rewrite operations",
-		},
-	}, {
-		ID:                              PolicyStrictV1ID,
-		Version:                         PolicyStrictV1Version,
-		AllowInspectionWhenClosureOpen:  true,
-		RequireConditionAcknowledgement: true,
-		AllowConditionalMutation:        true,
-		SupportedOperations:             []string{OperationRead, OperationModify},
-		KnownLimitations: []string{
-			"admission verifies bounded scope only; correctness requires external proof",
-			"admission does not support create, delete, rename, copy, chmod, submodule, or generated-tree rewrite operations",
 		},
 	}}, nil
 }
@@ -2598,8 +2587,8 @@ func CheckVerification(path string, v Verification) error {
 }
 
 // operationSupport refuses any file operation the selected policy does not
-// declare. SupportedOperations is the policy's contract, so a v1 decision can
-// never admit a create even though the request schema now allows one.
+// declare. SupportedOperations is the policy's contract, so a policy can never
+// admit an operation it does not declare even when the request schema allows it.
 func operationSupport(policy Policy, req Request) []Reason {
 	supported := set(policy.SupportedOperations)
 	var out []Reason

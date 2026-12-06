@@ -201,16 +201,6 @@ func TestUnknownAdmissionPolicyRejected(t *testing.T) {
 	}
 }
 
-func TestStrictPolicyV1SupportsReadAndModifyOnly(t *testing.T) {
-	p, ok := PolicyByID(PolicyStrictV1ID)
-	if !ok {
-		t.Fatal("missing strict v1 policy")
-	}
-	if got := strings.Join(p.SupportedOperations, ","); got != "read,modify" {
-		t.Fatalf("v1 must keep its recorded meaning, got supported operations: %s", got)
-	}
-}
-
 func TestStrictPolicyV2AddsCreateOnly(t *testing.T) {
 	p := mustPolicy(t)
 	if p.ID != "admission.strict.v2" {
@@ -861,25 +851,6 @@ func TestCreateOfExistingFileIsRefused(t *testing.T) {
 	d := evaluateFixture(t, req, b)
 	if d.MutationCapability != CapabilityRefused || !hasReason(d.Reasons, ReasonScopeCreateTargetExists) {
 		t.Fatalf("creating an existing file must be refused, got %s: %+v", d.MutationCapability, d.Reasons)
-	}
-}
-
-func TestPolicyV1StillRefusesCreate(t *testing.T) {
-	req, b := createFixture()
-	req, err := NormalizeRequest(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	v1, ok := PolicyByID(PolicyStrictV1ID)
-	if !ok {
-		t.Fatal("v1 policy must remain available")
-	}
-	d, err := EvaluateLoaded(v1, req, b, closure.GraphIndex{}, nil, tempRepoFile(t, "a.go"), testRevision)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if d.MutationCapability != CapabilityRefused || !hasReason(d.Reasons, ReasonOperationUnsupported) {
-		t.Fatalf("v1 must keep refusing create, got %s: %+v", d.MutationCapability, d.Reasons)
 	}
 }
 

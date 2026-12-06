@@ -166,3 +166,30 @@ exceptions:
     provisional: true
     removal_condition: "Integrate all remediator actions into the workflow engine so none initiates state change outside workflow dispatch."
     evidence: ["services/docs/intent/meta/audit_history_schema.yaml (status: accepted_exception)"]
+
+  - id: exception.sensei_adjudicate_answer_offline_only
+    kind: temporary_bypass
+    scope:
+      repo: sensei
+      paths: ["cmd/awg/cmd_architecture_dialogue.go"]
+      command: "sensei adjudicate-answer"
+    reason: >
+      Deprecated compatibility path. adjudicate-answer adjudicates a recorded
+      architect answer with no verified identity and no grant, bypassing the
+      question-disposition owner (grant.sensei.question_disposition). It refuses a
+      task's dialogue and task convergence demotes any adjudication no disposition
+      receipt backs (#401, #411), so it is kept only for offline, non-task dialogues
+      (the manual closure workflow: plan-probes / advance-convergence --dialogue),
+      which disposition-question cannot address because it requires a task.
+    owner: davecourtois
+    created: "2026-12-06"
+    expires: "2027-03-01"
+    review_after: "2027-02-01"
+    provisional: true
+    removal_condition: >
+      Delete the adjudicate-answer command (runAdjudicateAnswer, its dispatch and
+      help entries, its tests and required_tests entries) and the offline
+      adjudication step in the sensei-closure skill docs; offline dialogue
+      adjudication, if still needed, goes through the identity-verified
+      question-disposition owner.
+    evidence: ["cmd/awg/cmd_architecture_dialogue.go (DEPRECATED usage text)", "golang/architecture/convergence/receipt_backed_adjudication_test.go:TestOfflineDialogueKeepsItsAdjudication"]
