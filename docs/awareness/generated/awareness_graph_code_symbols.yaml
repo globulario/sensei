@@ -11524,6 +11524,12 @@ test_symbols:
     symbol: TestAuthorityApplicabilityReceiptsExposeTaskBoundDomain
     package: closure
     language: go
+  - id: golang/architecture/closure/model_test.go:TestAuthorityContradictionReportedOncePerRecordSet
+    file: golang/architecture/closure/model_test.go
+    symbol: TestAuthorityContradictionReportedOncePerRecordSet
+    package: closure
+    language: go
+    doc: "globulario/sensei#389: one disagreement among authority records is one\ndecision. It must be reported once, keyed by the conflicting record set,\nwith every affected file on that blocker -- never once per file and pair,\nwhich grows with task size rather than with the decisions needed."
   - id: golang/architecture/closure/model_test.go:TestAuthorityContradictoryApplicableDomainsBlock
     file: golang/architecture/closure/model_test.go
     symbol: TestAuthorityContradictoryApplicableDomainsBlock
