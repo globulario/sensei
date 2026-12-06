@@ -180,6 +180,16 @@ observations:
         - docs/awareness/epistemic/ledger.yaml — dq.adoption_event constraints, ad.explicit_adoption_event
         - 'PR #293'
       observed_by: claude-opus-5
+    - id: o.no_surface_reads_the_lane_at_horizon
+      hypothesis: h.own_lane_prevents_masquerade
+      observed_at: "2026-12-06T16:30:51Z"
+      what: 'Checked at the 2026-12-01 horizon (on 2026-12-06, main 646802f8). The only importers of golang/architecture/epistemic are the lane''s own CLI files (cmd/awg/cmd_epistemic*.go). The embedded seed (golang/server/embeddata/awareness.nt) contains none of the 9 dq./h. ids. sensei briefing and preflight on adoption.go, cmd_epistemic.go and ledger.yaml, plus a task briefing about epistemic adoption, cite 0 of them. So the prediction held: no DesignQuestion or Hypothesis id governs a change. But the horizon''s condition (a surface begins reading docs/awareness/epistemic/) never occurred, so the falsifier was never put at risk. The separation holds by absence of consumers, not under test.'
+      outcome: inconclusive
+      evidence:
+        - 'golang/server/embeddata/awareness.nt at 646802f8: 0 dq./h. ids'
+        - 'grep of non-test importers of golang/architecture/epistemic: cmd/awg/cmd_epistemic.go, cmd_epistemic_adopt.go, cmd_epistemic_amend.go only'
+        - 'sensei briefing/preflight --file golang/architecture/epistemic/adoption.go, cmd/awg/cmd_epistemic.go, docs/awareness/epistemic/ledger.yaml: 0 ids cited'
+      observed_by: claude-opus-5-5
     - id: o.reverted_fix_failed_on_run_zero
       hypothesis: h.abandon_is_a_real_select_race
       observed_at: "2026-08-23T19:07:01Z"
