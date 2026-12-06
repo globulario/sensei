@@ -133,43 +133,76 @@ type QuestionProjection struct {
 
 // ProjectQuestion folds the disposition state of a single question from one
 // verified ledger snapshot. Conflicting immutable dispositions mark it contested;
-// the latest (highest-sequence) disposition drives the projection otherwise.
+// the latest (highest-sequence) disposition drives the projection otherwise. A
+// governed supersession (#409) retires every receipt before it, so a linear
+// supersession chain is one uncontested decision: its latest link.
 func ProjectQuestion(taskDir, questionID string) (QuestionProjection, error) {
 	list, err := ListRecordedDispositions(taskDir)
 	if err != nil {
 		return QuestionProjection{}, err
 	}
+	receipts := make([]QuestionDispositionReceipt, 0, len(list))
+	for _, rd := range list {
+		receipts = append(receipts, rd.Receipt)
+	}
+	fold := foldQuestion(receipts, questionID)
 	proj := QuestionProjection{QuestionID: questionID}
-	// A result-stage disposition binds a later, more specific world than a
-	// pre-mutation one (#392): once any exists for the question, only result-
-	// stage receipts are folded, so the two stages never read as contested.
-	stage := StagePreMutation
-	for _, rd := range list {
-		if rd.Receipt.QuestionID == questionID && rd.Receipt.Stage == StageResult {
-			stage = StageResult
-			break
-		}
-	}
-	digests := map[string]bool{}
-	for _, rd := range list {
-		if rd.Receipt.QuestionID != questionID || rd.Receipt.Stage != stage {
-			continue
-		}
-		proj.Disposed = true
-		proj.Latest = rd.Receipt // list is sequence-ordered; last wins
-		if !digests[rd.Receipt.ReceiptDigestSHA256] {
-			digests[rd.Receipt.ReceiptDigestSHA256] = true
-			proj.ContestedDigests = append(proj.ContestedDigests, rd.Receipt.ReceiptDigestSHA256)
-		}
-	}
-	if !proj.Disposed {
+	if len(fold) == 0 {
 		proj.NextAction = NextProvideOrRepairAnswer
-		proj.ContestedDigests = nil
 		return proj, nil
+	}
+	proj.Disposed = true
+	proj.Latest = fold[len(fold)-1]
+	for _, rc := range fold {
+		proj.ContestedDigests = append(proj.ContestedDigests, rc.ReceiptDigestSHA256)
 	}
 	proj.Contested = len(proj.ContestedDigests) > 1
 	proj.NextAction = NextActionFor(proj.Latest, proj.Contested)
 	return proj, nil
+}
+
+// foldQuestion returns, in sequence order, the distinct receipts that are in
+// force for one question, given every disposition receipt on the ledger in
+// sequence order. One receipt is a decision; more than one is a contest. Its
+// last element is the question's latest receipt, the one a supersession must
+// name.
+//
+// A result-stage disposition binds a later, more specific world than a
+// pre-mutation one (#392): once any exists for the question, only result-stage
+// receipts are folded, so the two stages never read as contested.
+//
+// A receipt supersedes validly only when it names the receipt immediately
+// before it -- the latest when it was recorded, which RecordDisposition
+// enforces under expected-head protection. Naming the latest means the owner
+// decided with the whole history in view, so a valid supersession retires every
+// earlier receipt, including both sides of a contest (#409). A receipt that
+// names nothing, or names anything else, retires nothing and contests what is
+// in force, exactly as before supersession existed. Nothing is deleted: the
+// retired receipts stay on the ledger.
+func foldQuestion(receipts []QuestionDispositionReceipt, questionID string) []QuestionDispositionReceipt {
+	stage := StagePreMutation
+	for _, rc := range receipts {
+		if rc.QuestionID == questionID && rc.Stage == StageResult {
+			stage = StageResult
+			break
+		}
+	}
+	var chain []QuestionDispositionReceipt
+	seen := map[string]bool{}
+	for _, rc := range receipts {
+		if rc.QuestionID != questionID || rc.Stage != stage || seen[rc.ReceiptDigestSHA256] {
+			continue
+		}
+		seen[rc.ReceiptDigestSHA256] = true
+		chain = append(chain, rc)
+	}
+	start := 0
+	for i := 1; i < len(chain); i++ {
+		if chain[i].Supersedes != "" && chain[i].Supersedes == chain[i-1].ReceiptDigestSHA256 {
+			start = i
+		}
+	}
+	return chain[start:]
 }
 
 // Semantic reduces a verified projection to what it MEANS, for consumers that

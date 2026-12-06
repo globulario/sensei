@@ -47,7 +47,9 @@ type Decision struct {
 	// State is the recorded outcome. Empty means undisposed.
 	State State
 	// Contested is true when the ledger holds more than one distinct receipt
-	// for the question.
+	// in force for the question. A governed supersession (#409) retires every
+	// receipt before it, so a linear supersession chain is one uncontested
+	// decision: its latest link.
 	Contested bool
 	// ReceiptDigestSHA256 identifies the receipt the outcome came from, so a
 	// suppressed demand can always be traced to the decision that suppressed

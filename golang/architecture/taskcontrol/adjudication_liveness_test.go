@@ -60,25 +60,27 @@ func TestRecordedUnadjudicatedAnswerNamesAdjudicationNotConvergence(t *testing.T
 	}
 
 	// A CONTESTED governed decision adjudicates nothing; adjudication is still
-	// the obligation.
+	// the obligation, and it is discharged by superseding the latest contested
+	// receipt (#409) -- another plain disposition would only deepen the contest.
 	contested := map[string]dispositionsemantics.Decision{qid: {State: dispositionsemantics.Answered, Contested: true, ReceiptDigestSHA256: "r"}}
 	state, err = Project(Inputs{TaskID: "task.persona", BindingHealthy: true, Dialogue: dialogue, Closure: report, Dispositions: contested})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.NextAction.Kind != ActionAdjudicateAnswer {
+	if state.NextAction.Kind != ActionSupersedeDisposition {
 		t.Fatalf("a contested decision must not discharge the adjudication obligation: %+v", state.NextAction)
 	}
 
 	// Once the verified owner HAS adjudicated, the obligation is discharged at the
 	// authority; advancing convergence now folds the decision in, so it is a real
 	// path rather than a replay.
-	decided := map[string]dispositionsemantics.Decision{qid: {State: dispositionsemantics.TaskLocal, ReceiptDigestSHA256: "r", AnswerID: "answer.1"}}
+	decided := map[string]dispositionsemantics.Decision{qid: {State: dispositionsemantics.TaskLocal, ReceiptDigestSHA256: "r", AnswerID: "answer.1",
+		AnswerBytesDigestSHA256: statementDigest("Publish stays pure.")}}
 	state, err = Project(Inputs{TaskID: "task.persona", BindingHealthy: true, Dialogue: dialogue, Closure: report, Dispositions: decided})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state.NextAction.Kind == ActionAdjudicateAnswer {
+	if state.NextAction.Kind == ActionAdjudicateAnswer || state.NextAction.Kind == ActionSupersedeDisposition {
 		t.Fatalf("an adjudicated answer must not be re-demanded: %+v", state.NextAction)
 	}
 }

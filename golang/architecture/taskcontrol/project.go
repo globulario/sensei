@@ -259,18 +259,40 @@ func classifyProbe(p probe.EvidenceProbe, result probe.ProbeResult, taskBinding,
 // recordedAnswersByQuestion indexes the answers whose governance status is
 // still `recorded` -- written down, never adjudicated -- by the question they
 // answer.
-func recordedAnswersByQuestion(answers []architecture.ArchitectAnswer) map[string][]string {
-	out := map[string][]string{}
+func recordedAnswersByQuestion(answers []architecture.ArchitectAnswer) map[string][]architecture.ArchitectAnswer {
+	out := map[string][]architecture.ArchitectAnswer{}
 	for _, a := range answers {
 		if a.GovernanceStatus != architecture.AnswerGovernanceRecorded || len(a.AnswersQuestions) == 0 {
 			continue
 		}
-		out[a.AnswersQuestions[0]] = append(out[a.AnswersQuestions[0]], a.ID)
+		out[a.AnswersQuestions[0]] = append(out[a.AnswersQuestions[0]], a)
 	}
 	return out
 }
 
-func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe, results map[string]probe.ProbeResult, decided dispositionsemantics.Decision, recordedAnswers []string) ClassifiedQuestion {
+// acceptsRecordedAnswer reports whether a single uncontested decision names one
+// of the recorded answers exactly: its id and the digest of its current
+// statement. Only then will the governed fold adjudicate it; any other decision
+// adjudicates nothing, however settled it looks.
+func acceptsRecordedAnswer(decided dispositionsemantics.Decision, recorded []architecture.ArchitectAnswer) bool {
+	answerID, statementDigest, ok := decided.AcceptedAnswer()
+	if !ok {
+		return false
+	}
+	for _, a := range recorded {
+		if a.ID == answerID && sha256Hex(a.Statement) == statementDigest {
+			return true
+		}
+	}
+	return false
+}
+
+func sha256Hex(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
+}
+
+func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe, results map[string]probe.ProbeResult, decided dispositionsemantics.Decision, recordedAnswers []architecture.ArchitectAnswer) ClassifiedQuestion {
 	cq := ClassifiedQuestion{
 		ID: q.ID, BlockingEffect: "load_bearing", Priority: q.Priority,
 		QuestionText: q.QuestionText, BlockerIDs: clean(q.BlocksClosureBlockers),
@@ -285,10 +307,28 @@ func classifyQuestion(q architecture.OpenQuestion, probes []probe.EvidenceProbe,
 	// resolved lifecycle made the blocker look delivered while the selector
 	// fell through to advance_convergence, which replays and discharges
 	// nothing. A contested decision adjudicates nothing either.
-	if q.Status == architecture.QuestionStatusAnswered && len(recordedAnswers) > 0 && !decided.Decided() {
+	//
+	// #409: nor does a decision naming another answer or statement digest
+	// (e.g. the statement was edited after it). It counted as a decision, so
+	// the question read as "lifecycle already resolved" with no way out, and a
+	// second plain disposition only contests it. When any decision exists, the
+	// discharge is a governed supersession of its latest receipt.
+	if q.Status == architecture.QuestionStatusAnswered && len(recordedAnswers) > 0 && !acceptsRecordedAnswer(decided, recordedAnswers) {
+		var ids []string
+		for _, a := range recordedAnswers {
+			ids = append(ids, a.ID)
+		}
 		cq.ResolutionClass, cq.RequiredActor = ClassAdjudicationRequired, "architect"
-		cq.AwaitingAdjudicationAnswerIDs = clean(recordedAnswers)
+		cq.AwaitingAdjudicationAnswerIDs = clean(ids)
 		cq.AnswerabilityBasis = []string{"answer " + cq.AwaitingAdjudicationAnswerIDs[0] + " is recorded but not adjudicated by the question-disposition owner"}
+		if decided.Recorded() && decided.ReceiptDigestSHA256 != "" {
+			cq.SupersedesReceiptDigestSHA256 = decided.ReceiptDigestSHA256
+			why := "names another answer or statement"
+			if decided.IsContested() {
+				why = "is contested"
+			}
+			cq.AnswerabilityBasis = append(cq.AnswerabilityBasis, "governed disposition receipt "+decided.ReceiptDigestSHA256+" "+why+"; it must be superseded")
+		}
 		return cq
 	}
 	switch q.Status {
@@ -666,6 +706,18 @@ func selectNextAction(state TaskControlState, bindingHealthy bool, gov GovernedM
 	for _, q := range state.Questions {
 		if q.ResolutionClass != ClassAdjudicationRequired || len(q.AwaitingAdjudicationAnswerIDs) == 0 {
 			continue
+		}
+		if q.SupersedesReceiptDigestSHA256 != "" {
+			// #409: a decision exists but adjudicated none of the recorded
+			// answers. Only a governed supersession of its latest receipt
+			// discharges it; a plain disposition would contest it.
+			return NextAction{
+				Kind: ActionSupersedeDisposition, TargetID: q.ID,
+				Summary: "supersede governed disposition " + q.SupersedesReceiptDigestSHA256 + ", which adjudicated none of the recorded answers to \"" + q.QuestionText +
+					"\", by adjudicating " + q.AwaitingAdjudicationAnswerIDs[0] + " through the identity-verified question-disposition owner (an acceptance message is not adjudication)",
+				CommandHint: "sensei disposition-question --question " + q.ID + " --supersedes " + q.SupersedesReceiptDigestSHA256 +
+					" --disposition answered --answer-id " + q.AwaitingAdjudicationAnswerIDs[0] + " --reusability task_local|reusable_candidate --rationale <why>",
+			}
 		}
 		return NextAction{
 			Kind: ActionAdjudicateAnswer, TargetID: q.ID,

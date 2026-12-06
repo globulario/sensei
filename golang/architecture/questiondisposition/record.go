@@ -45,14 +45,21 @@ type RecordResult struct {
 	// same question+result. When non-empty the question is contested: both this
 	// and the prior records are immutable and preserved; nothing is overwritten.
 	ContestedPriorDigests []string
-	ProjectionState       string
+	// SupersededReceiptDigestSHA256 names the receipt a governed supersession
+	// replaced in the fold (#409); empty for an ordinary disposition. The
+	// superseded receipt stays on the ledger.
+	SupersededReceiptDigestSHA256 string
+	ProjectionState               string
 }
 
 // RecordDisposition appends a question_disposition_recorded event under
 // expected-head protection. An exact replay creates no second event. A
 // conflicting second disposition for the same question+result is appended as a
-// new immutable record and reported as contested — never a replacement. Once the
-// entry is durable, every failure is a PostCommitError.
+// new immutable record and reported as contested — never a replacement. A
+// governed supersession (#409) must name the question's latest receipt on the
+// CURRENT chain; it is appended as a new immutable record that replaces that
+// decision in the fold, and it contests nothing. Once the entry is durable,
+// every failure is a PostCommitError.
 func RecordDisposition(ctx context.Context, req RecordRequest) (RecordResult, error) {
 	c := req.Candidate
 	taskDir := strings.TrimSpace(req.TaskDirectory)
@@ -83,12 +90,25 @@ func RecordDisposition(ctx context.Context, req RecordRequest) (RecordResult, er
 	for _, p := range priors {
 		if p.ReceiptDigestSHA256 == c.Receipt.ReceiptDigestSHA256 {
 			// Exact replay: the disposition is already durable. Reconcile and
-			// report it without appending a second event.
-			return reconcileExisting(taskDir, store, c, OutcomeReplayed, contestedDigests(priors, c.Receipt.ReceiptDigestSHA256))
+			// report it without appending a second event. A supersession
+			// contested nothing when it was recorded, and still does not.
+			var replayContested []string
+			if c.Receipt.Supersedes == "" {
+				replayContested = contestedDigests(priors, c.Receipt.ReceiptDigestSHA256)
+			}
+			return reconcileExisting(taskDir, store, c, OutcomeReplayed, replayContested)
 		}
 		contested = append(contested, p.ReceiptDigestSHA256)
 	}
 	sort.Strings(contested)
+	if c.Receipt.Supersedes != "" {
+		if err := checkSupersession(taskDir, chain, c.Receipt); err != nil {
+			return RecordResult{}, err
+		}
+		// A valid supersession retires every earlier receipt for the question
+		// (foldQuestion), so it contests none of them.
+		contested = nil
+	}
 
 	if strings.TrimSpace(chain.Head.EntryDigestSHA256) != c.ExpectedLedgerHeadDigestSHA256 {
 		return RecordResult{}, qdErr(CodeStaleExpectedHead, "expected head does not match the current ledger head")
@@ -154,15 +174,16 @@ func RecordDisposition(ctx context.Context, req RecordRequest) (RecordResult, er
 		outcome = OutcomeContested
 	}
 	result := RecordResult{
-		Outcome:                  outcome,
-		QuestionID:               c.Receipt.QuestionID,
-		ReceiptDigestSHA256:      c.Receipt.ReceiptDigestSHA256,
-		EntryDigestSHA256:        appended.Entry.EntryDigestSHA256,
-		PreviousLedgerHeadSHA256: c.ExpectedLedgerHeadDigestSHA256,
-		CurrentLedgerHeadSHA256:  appended.Head.EntryDigestSHA256,
-		LedgerSequence:           appended.Head.Sequence,
-		ReceiptRef:               receiptRef,
-		ContestedPriorDigests:    contested,
+		Outcome:                       outcome,
+		QuestionID:                    c.Receipt.QuestionID,
+		ReceiptDigestSHA256:           c.Receipt.ReceiptDigestSHA256,
+		EntryDigestSHA256:             appended.Entry.EntryDigestSHA256,
+		PreviousLedgerHeadSHA256:      c.ExpectedLedgerHeadDigestSHA256,
+		CurrentLedgerHeadSHA256:       appended.Head.EntryDigestSHA256,
+		LedgerSequence:                appended.Head.Sequence,
+		ReceiptRef:                    receiptRef,
+		ContestedPriorDigests:         contested,
+		SupersededReceiptDigestSHA256: c.Receipt.Supersedes,
 	}
 	if err := postCommit(taskDir, store, &result); err != nil {
 		return result, err
@@ -183,16 +204,17 @@ func reconcileExisting(taskDir string, store *ledger.Store, c DispositionCandida
 		return RecordResult{}, qdErr(CodeProjectionRebuild, "%v", err)
 	}
 	return RecordResult{
-		Outcome:                  outcome,
-		QuestionID:               c.Receipt.QuestionID,
-		ReceiptDigestSHA256:      c.Receipt.ReceiptDigestSHA256,
-		EntryDigestSHA256:        recorded.EntryDigestSHA256,
-		PreviousLedgerHeadSHA256: c.ExpectedLedgerHeadDigestSHA256,
-		CurrentLedgerHeadSHA256:  recorded.EntryDigestSHA256,
-		LedgerSequence:           recorded.LedgerSequence,
-		ReceiptRef:               recorded.ReceiptRef,
-		ContestedPriorDigests:    contested,
-		ProjectionState:          rec.ProjectionState,
+		Outcome:                       outcome,
+		QuestionID:                    c.Receipt.QuestionID,
+		ReceiptDigestSHA256:           c.Receipt.ReceiptDigestSHA256,
+		EntryDigestSHA256:             recorded.EntryDigestSHA256,
+		PreviousLedgerHeadSHA256:      c.ExpectedLedgerHeadDigestSHA256,
+		CurrentLedgerHeadSHA256:       recorded.EntryDigestSHA256,
+		LedgerSequence:                recorded.LedgerSequence,
+		ReceiptRef:                    recorded.ReceiptRef,
+		ContestedPriorDigests:         contested,
+		SupersededReceiptDigestSHA256: c.Receipt.Supersedes,
+		ProjectionState:               rec.ProjectionState,
 	}, nil
 }
 

@@ -41,7 +41,13 @@ const (
 	ActionAnswerArchitectQuestion = "answer_architect_question"
 	ActionProvideExternalEvidence = "provide_external_evidence"
 	ActionAdjudicateAnswer        = "adjudicate_answer"
-	ActionAdvanceConvergence      = "advance_convergence"
+	// ActionSupersedeDisposition: a governed decision exists for the question
+	// but adjudicated none of its recorded answers -- it names another answer
+	// or statement, or it is contested (#409). Another plain disposition would
+	// only contest it; the discharge is a governed supersession of the latest
+	// receipt through the same identity-verified owner.
+	ActionSupersedeDisposition = "supersede_disposition"
+	ActionAdvanceConvergence   = "advance_convergence"
 	// R-CLOSURE-01: Sensei-owned resolutions, never addressed to a participant.
 	ActionRefreshExtraction   = "refresh_extraction"
 	ActionReportToolingDefect = "report_sensei_tooling_defect"
@@ -119,6 +125,10 @@ type ClassifiedQuestion struct {
 	// AwaitingAdjudicationAnswerIDs are the recorded answers an
 	// adjudication_required question is waiting on.
 	AwaitingAdjudicationAnswerIDs []string `json:"awaiting_adjudication_answer_ids,omitempty" yaml:"awaiting_adjudication_answer_ids,omitempty"`
+	// SupersedesReceiptDigestSHA256 is set when adjudication must supersede a
+	// governed decision that adjudicated none of the recorded answers (#409):
+	// the question's latest disposition receipt, the one a supersession names.
+	SupersedesReceiptDigestSHA256 string `json:"supersedes_receipt_digest_sha256,omitempty" yaml:"supersedes_receipt_digest_sha256,omitempty"`
 }
 
 type ClassifiedProbe struct {
