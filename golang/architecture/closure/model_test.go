@@ -2017,3 +2017,54 @@ func TestAuthorityContradictionReportedOncePerRecordSet(t *testing.T) {
 		t.Fatalf("Files = %v, want every affected file %v", got[0].Files, files)
 	}
 }
+
+// globulario/sensei#394: a file the task will create is bound by declaration.
+// It must not raise file_missing / file_unrepresented / scope_unrepresented
+// (three blockers for one non-cause), and it must not already exist.
+func TestDeclaredCreateFileIsNotMissingOrUnrepresented(t *testing.T) {
+	root, graph := closedFixture(t)
+	req := validRequest()
+	req.Scope.Files = []string{"x.go", "new_test.go"}
+	req.Scope.CreateFiles = []string{"new_test.go"}
+	report, err := Evaluate(validContext(t, root, req, graph))
+	if err != nil {
+		t.Fatalf("Evaluate: %v", err)
+	}
+	for _, b := range report.Blockers {
+		switch b.Code {
+		case "closure.structural.file_missing", "closure.structural.file_unrepresented", "closure.agent.scope_unrepresented", "closure.structural.create_target_exists":
+			t.Fatalf("declared creation raised %s: %#v", b.Code, b)
+		}
+	}
+	if !contains(report.ScopeReceipt.CreateFiles, "new_test.go") || contains(report.ScopeReceipt.MissingFiles, "new_test.go") {
+		t.Fatalf("scope receipt must bind the creation and not list it missing: %#v", report.ScopeReceipt)
+	}
+}
+
+func TestDeclaredCreateOfExistingFileBlocks(t *testing.T) {
+	root, graph := closedFixture(t)
+	req := validRequest()
+	req.Scope.CreateFiles = []string{"x.go"}
+	report, err := Evaluate(validContext(t, root, req, graph))
+	if err != nil {
+		t.Fatalf("Evaluate: %v", err)
+	}
+	for _, b := range report.Blockers {
+		if b.Code == "closure.structural.create_target_exists" {
+			return
+		}
+	}
+	t.Fatalf("creating an existing file must block: %#v", report.Blockers)
+}
+
+func TestCreateFilesOutsideFilesIsInvalid(t *testing.T) {
+	req := validRequest()
+	req.Scope.CreateFiles = []string{"elsewhere.go"}
+	norm, err := NormalizeRequest(req)
+	if err != nil {
+		return
+	}
+	if err := ValidateRequest(norm); err == nil {
+		t.Fatal("create_files outside files must be rejected")
+	}
+}

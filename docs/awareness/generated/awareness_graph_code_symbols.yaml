@@ -3443,6 +3443,12 @@ test_symbols:
     symbol: TestImportRefreshBuildsTaskReadyProjectKnowledge
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestImportRefreshSynthesizesGovernedDirectionalClaim
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestImportRefreshSynthesizesGovernedDirectionalClaim
+    package: main
+    language: go
+    doc: "TestImportRefreshSynthesizesGovernedDirectionalClaim is the end-to-end proof\nfor #395: through `sensei import --refresh`, an accepted intended decision\nauthored in the imported repository becomes a governed directional claim in\nthe published project claims, with the bridge active and no \"lacks authoredIn\nsource provenance\" limitation."
   - id: cmd/awg/cmd_import_test.go:TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
     file: cmd/awg/cmd_import_test.go
     symbol: TestProjectBaseGraphExcludesMachineAdoptedIntentSubjects
@@ -3473,6 +3479,12 @@ test_symbols:
     symbol: TestProjectPublicationWithInvalidAndAbsentPrior
     package: main
     language: go
+  - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    file: cmd/awg/cmd_import_test.go
+    symbol: TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn
+    package: main
+    language: go
+    doc: "TestReconstructImportedProjectEmitsRepositoryRelativeAuthoredIn pins #395:\nthe imported project graph must carry authoredIn provenance relative to the\nimported repository root, never the host checkout's absolute path, which is\nnon-portable and which the governed-direction bridge rightly discards."
   - id: cmd/awg/cmd_import_test.go:TestReconstructImportedProjectRefusesAnUncommittedWorkingTree
     file: cmd/awg/cmd_import_test.go
     symbol: TestReconstructImportedProjectRefusesAnUncommittedWorkingTree
@@ -9549,6 +9561,26 @@ test_symbols:
     symbol: TestConditionalSessionWaitsWithoutAcknowledgement
     package: admission
     language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateIsAdmittedAndVerifiedAsNewFile
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateIsAdmittedAndVerifiedAsNewFile
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateNotBoundByClosureIsRefused
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateNotBoundByClosureIsRefused
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateOfAwarenessSourceIsRejected
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateOfAwarenessSourceIsRejected
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestCreateOfExistingFileIsRefused
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestCreateOfExistingFileIsRefused
+    package: admission
+    language: go
   - id: golang/architecture/admission/admission_test.go:TestDecisionDigestDetectsMutation
     file: golang/architecture/admission/admission_test.go
     symbol: TestDecisionDigestDetectsMutation
@@ -9579,6 +9611,11 @@ test_symbols:
     symbol: TestOutOfScopePathIsRefused
     package: admission
     language: go
+  - id: golang/architecture/admission/admission_test.go:TestPolicyV1StillRefusesCreate
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestPolicyV1StillRefusesCreate
+    package: admission
+    language: go
   - id: golang/architecture/admission/admission_test.go:TestReadClosureRefusesMutation
     file: golang/architecture/admission/admission_test.go
     symbol: TestReadClosureRefusesMutation
@@ -9604,9 +9641,14 @@ test_symbols:
     symbol: TestStrictAdmissionPolicyIsStable
     package: admission
     language: go
-  - id: golang/architecture/admission/admission_test.go:TestStrictPolicySupportsReadAndModifyOnly
+  - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV1SupportsReadAndModifyOnly
     file: golang/architecture/admission/admission_test.go
-    symbol: TestStrictPolicySupportsReadAndModifyOnly
+    symbol: TestStrictPolicyV1SupportsReadAndModifyOnly
+    package: admission
+    language: go
+  - id: golang/architecture/admission/admission_test.go:TestStrictPolicyV2AddsCreateOnly
+    file: golang/architecture/admission/admission_test.go
+    symbol: TestStrictPolicyV2AddsCreateOnly
     package: admission
     language: go
   - id: golang/architecture/admission/admission_test.go:TestSymbolOnlyMutationWithoutFileIsRefused
@@ -11714,6 +11756,22 @@ test_symbols:
   - id: golang/architecture/closure/model_test.go:TestContestedAuthoredInDoesNotRepresentFile
     file: golang/architecture/closure/model_test.go
     symbol: TestContestedAuthoredInDoesNotRepresentFile
+    package: closure
+    language: go
+  - id: golang/architecture/closure/model_test.go:TestCreateFilesOutsideFilesIsInvalid
+    file: golang/architecture/closure/model_test.go
+    symbol: TestCreateFilesOutsideFilesIsInvalid
+    package: closure
+    language: go
+  - id: golang/architecture/closure/model_test.go:TestDeclaredCreateFileIsNotMissingOrUnrepresented
+    file: golang/architecture/closure/model_test.go
+    symbol: TestDeclaredCreateFileIsNotMissingOrUnrepresented
+    package: closure
+    language: go
+    doc: "globulario/sensei#394: a file the task will create is bound by declaration.\nIt must not raise file_missing / file_unrepresented / scope_unrepresented\n(three blockers for one non-cause), and it must not already exist."
+  - id: golang/architecture/closure/model_test.go:TestDeclaredCreateOfExistingFileBlocks
+    file: golang/architecture/closure/model_test.go
+    symbol: TestDeclaredCreateOfExistingFileBlocks
     package: closure
     language: go
   - id: golang/architecture/closure/model_test.go:TestDirectionBootstrapConditionsOnlyDirection
@@ -24825,6 +24883,21 @@ test_symbols:
     package: tasksession
     language: go
     doc: "Witness for Antigravity chunk test-c P2 on ede08ebe. TestGovernanceDispositionReachesTheSelector\ncannot fail: its fixture's open architect question wins selection before governed selection is read,\nand replacing the governed disposition with an empty one at control.go (W1: :349/:666, W2: :701) left the\nwhole package green. refreshCachedEvaluation takes the cached projection as a parameter by design (it\nre-derives only what the ledger can invalidate), so a cached state with nothing ahead of the governed\nbranch shows whether the ledger's disposition actually reaches the selector."
+  - id: golang/architecture/tasksession/create_scope_test.go:TestCreateIsBoundToClosureAndGovernedAsCreate
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestCreateIsBoundToClosureAndGovernedAsCreate
+    package: tasksession
+    language: go
+  - id: golang/architecture/tasksession/create_scope_test.go:TestPrepareAcceptsCreateOperation
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestPrepareAcceptsCreateOperation
+    package: tasksession
+    language: go
+  - id: golang/architecture/tasksession/create_scope_test.go:TestPrepareRejectsCreateOfAwarenessSource
+    file: golang/architecture/tasksession/create_scope_test.go
+    symbol: TestPrepareRejectsCreateOfAwarenessSource
+    package: tasksession
+    language: go
   - id: golang/architecture/tasksession/damaged_history_test.go:TestAnArtifactLessAdmissionConsumedCannotBeAppended
     file: golang/architecture/tasksession/damaged_history_test.go
     symbol: TestAnArtifactLessAdmissionConsumedCannotBeAppended

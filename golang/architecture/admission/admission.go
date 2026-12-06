@@ -32,13 +32,19 @@ const (
 	SchemaVersion = "1"
 	GeneratedBy   = "sensei admission"
 
-	PolicyStrictID      = "admission.strict.v1"
-	PolicyStrictVersion = "v1"
+	// PolicyStrictID is the default policy. v2 adds the create operation
+	// (globulario/sensei#394); v1 is kept unchanged so decisions recorded under
+	// it keep their meaning, and it still refuses create.
+	PolicyStrictID        = "admission.strict.v2"
+	PolicyStrictVersion   = "v2"
+	PolicyStrictV1ID      = "admission.strict.v1"
+	PolicyStrictV1Version = "v1"
 
 	ModeInspect = "inspect"
 	ModeModify  = "modify"
 
 	OperationRead   = "read"
+	OperationCreate = "create"
 	OperationModify = "modify"
 
 	DecisionAdmitted                 = "admitted"
@@ -67,6 +73,7 @@ const (
 	ReasonScopeOutsideClosedScope         = "admission.scope.outside_closed_scope"
 	ReasonScopeUnrepresented              = "admission.scope.unrepresented"
 	ReasonScopeMissingFile                = "admission.scope.missing_file"
+	ReasonScopeCreateTargetExists         = "admission.scope.create_target_exists"
 	ReasonScopeNoExactModifyPath          = "admission.scope.no_exact_modify_path"
 	ReasonAccessExceedsClosedScope        = "admission.access.exceeds_closed_scope"
 	ReasonOperationUnsupported            = "admission.operation.unsupported"
@@ -197,6 +204,7 @@ type SessionReceipt struct {
 type ChangeEnvelope struct {
 	ReadPaths             []string `json:"read_paths,omitempty" yaml:"read_paths,omitempty"`
 	ModifyPaths           []string `json:"modify_paths,omitempty" yaml:"modify_paths,omitempty"`
+	CreatePaths           []string `json:"create_paths,omitempty" yaml:"create_paths,omitempty"`
 	Symbols               []string `json:"symbols,omitempty" yaml:"symbols,omitempty"`
 	Components            []string `json:"components,omitempty" yaml:"components,omitempty"`
 	ClaimIDs              []string `json:"claim_ids,omitempty" yaml:"claim_ids,omitempty"`
@@ -375,6 +383,18 @@ func DefaultPolicies() ([]Policy, error) {
 		AllowInspectionWhenClosureOpen:  true,
 		RequireConditionAcknowledgement: true,
 		AllowConditionalMutation:        true,
+		SupportedOperations:             []string{OperationRead, OperationCreate, OperationModify},
+		KnownLimitations: []string{
+			"admission verifies bounded scope only; correctness requires external proof",
+			"create admits only a new file at the exact declared path, never a canonical awareness or intent source",
+			"admission does not support delete, rename, copy, chmod, submodule, or generated-tree rewrite operations",
+		},
+	}, {
+		ID:                              PolicyStrictV1ID,
+		Version:                         PolicyStrictV1Version,
+		AllowInspectionWhenClosureOpen:  true,
+		RequireConditionAcknowledgement: true,
+		AllowConditionalMutation:        true,
 		SupportedOperations:             []string{OperationRead, OperationModify},
 		KnownLimitations: []string{
 			"admission verifies bounded scope only; correctness requires external proof",
@@ -506,18 +526,21 @@ func ValidateRequest(req Request) error {
 		if !safeRelPath(f.Path) {
 			errs = append(errs, "file path must be repository-relative and non-escaping")
 		}
-		if f.Operation != OperationRead && f.Operation != OperationModify {
+		if f.Operation != OperationRead && f.Operation != OperationCreate && f.Operation != OperationModify {
 			errs = append(errs, "file operation is unsupported")
 		}
-		if req.Mode == ModeInspect && f.Operation == OperationModify {
-			errs = append(errs, "inspect mode cannot contain modify operations")
+		if req.Mode == ModeInspect && f.Operation != OperationRead {
+			errs = append(errs, "inspect mode cannot contain create or modify operations")
 		}
-		if f.Operation == OperationModify {
+		if f.Operation == OperationCreate && CreateTargetIsAwarenessSource(f.Path) {
+			errs = append(errs, "create cannot introduce a canonical awareness or intent source: "+f.Path)
+		}
+		if f.Operation == OperationModify || f.Operation == OperationCreate {
 			modifies++
 		}
 	}
 	if req.Mode == ModeModify && modifies == 0 {
-		errs = append(errs, "modify mode requires at least one modify operation")
+		errs = append(errs, "modify mode requires at least one create or modify operation")
 	}
 	for _, v := range append(append(append(append([]string{}, req.Scope.Symbols...), req.Scope.Components...), req.Scope.ClaimIDs...), req.Scope.PropositionKeys...) {
 		if strings.TrimSpace(v) == "" {
@@ -618,6 +641,7 @@ func EvaluateLoaded(policy Policy, req Request, bundle Bundle, graph closure.Gra
 			reasons = append(reasons, Reason{Code: ReasonBootstrapDirectionInvalid, Detail: err.Error()})
 		}
 	}
+	reasons = append(reasons, operationSupport(policy, req)...)
 	if len(reasons) == 0 {
 		reasons = append(reasons, scopeContainment(req, bundle, graph, repoRoot)...)
 		reasons = append(reasons, accessContainment(req, bundle.ClosureAfter.Request.Scope.AccessMode)...)
@@ -808,7 +832,24 @@ func scopeContainment(req Request, b Bundle, graph closure.GraphIndex, repoRoot 
 	scope := b.ClosureAfter.ScopeReceipt
 	missing := set(scope.MissingFiles)
 	files := set(scope.Files)
+	creates := set(scope.CreateFiles)
 	for _, f := range req.Scope.Files {
+		if f.Operation == OperationCreate {
+			// A creation is contained only when closure bound this exact path
+			// as a declared creation, and the path does not exist yet.
+			if !creates[f.Path] {
+				reasons = append(reasons, Reason{Code: ReasonScopeOutsideClosedScope, Detail: f.Path})
+				continue
+			}
+			if _, err := os.Lstat(filepath.Join(repoRoot, filepath.FromSlash(f.Path))); err == nil {
+				reasons = append(reasons, Reason{Code: ReasonScopeCreateTargetExists, Detail: f.Path})
+			}
+			continue
+		}
+		if creates[f.Path] {
+			reasons = append(reasons, Reason{Code: ReasonScopeOutsideClosedScope, Detail: f.Path + " is bound for creation, not " + f.Operation})
+			continue
+		}
 		if !files[f.Path] {
 			reasons = append(reasons, Reason{Code: ReasonScopeOutsideClosedScope, Detail: f.Path})
 			continue
@@ -881,7 +922,7 @@ func inspectionCapability(req Request, reasons []Reason) string {
 		return CapabilityUncertifiable
 	}
 	for _, r := range reasons {
-		if r.Code == ReasonAccessExceedsClosedScope || r.Code == ReasonScopeOutsideClosedScope || r.Code == ReasonScopeMissingFile || r.Code == ReasonScopeUnrepresented || r.Code == ReasonTaskClassMismatch || r.Code == ReasonOperationUnsupported {
+		if r.Code == ReasonAccessExceedsClosedScope || r.Code == ReasonScopeOutsideClosedScope || r.Code == ReasonScopeMissingFile || r.Code == ReasonScopeCreateTargetExists || r.Code == ReasonScopeUnrepresented || r.Code == ReasonTaskClassMismatch || r.Code == ReasonOperationUnsupported {
 			return CapabilityRefused
 		}
 	}
@@ -901,7 +942,7 @@ func mutationCapability(policy Policy, req Request, b Bundle, reasons []Reason) 
 	}
 	for _, r := range reasons {
 		switch r.Code {
-		case ReasonScopeOutsideClosedScope, ReasonScopeMissingFile, ReasonScopeUnrepresented, ReasonAccessExceedsClosedScope, ReasonOperationUnsupported, ReasonTaskClassMismatch, ReasonScopeNoExactModifyPath:
+		case ReasonScopeOutsideClosedScope, ReasonScopeMissingFile, ReasonScopeCreateTargetExists, ReasonScopeUnrepresented, ReasonAccessExceedsClosedScope, ReasonOperationUnsupported, ReasonTaskClassMismatch, ReasonScopeNoExactModifyPath:
 			return CapabilityRefused
 		}
 	}
@@ -1325,6 +1366,12 @@ func RenderText(d Decision, detail string) string {
 				fmt.Fprintf(&b, "    - %s\n", p)
 			}
 		}
+		if len(d.Envelope.CreatePaths) > 0 {
+			fmt.Fprintf(&b, "  create:\n")
+			for _, p := range cappedStrings(d.Envelope.CreatePaths, 8) {
+				fmt.Fprintf(&b, "    - %s\n", p)
+			}
+		}
 		if len(d.MustPreserve) > 0 {
 			fmt.Fprintf(&b, "\nMust preserve:\n")
 			for _, item := range capItems(d.MustPreserve, capFor(detail, 8)) {
@@ -1343,6 +1390,9 @@ func RenderText(d Decision, detail string) string {
 		return strings.TrimRight(b.String(), "\n") + "\n"
 	}
 	fmt.Fprintf(&b, "Scope:\n  read: %d files\n  modify: %d files\n", len(d.Envelope.ReadPaths), len(d.Envelope.ModifyPaths))
+	if len(d.Envelope.CreatePaths) > 0 {
+		fmt.Fprintf(&b, "  create: %d files\n", len(d.Envelope.CreatePaths))
+	}
 	if len(d.Reasons) > 0 {
 		fmt.Fprintf(&b, "\nBlocking:\n")
 		for _, r := range capReasons(d.Reasons, capFor(detail, 8)) {
@@ -1505,12 +1555,15 @@ func envelopeFromRequest(req Request) ChangeEnvelope {
 			e.ReadPaths = append(e.ReadPaths, f.Path)
 		case OperationModify:
 			e.ModifyPaths = append(e.ModifyPaths, f.Path)
+		case OperationCreate:
+			e.CreatePaths = append(e.CreatePaths, f.Path)
 		default:
 			e.UnsupportedOperations = append(e.UnsupportedOperations, f.Operation)
 		}
 	}
 	e.ReadPaths = clean(e.ReadPaths)
 	e.ModifyPaths = clean(e.ModifyPaths)
+	e.CreatePaths = clean(e.CreatePaths)
 	e.UnsupportedOperations = clean(e.UnsupportedOperations)
 	e.Symbols = clean(req.Scope.Symbols)
 	e.Components = clean(req.Scope.Components)
@@ -1735,10 +1788,19 @@ func finalizeVerification(v Verification, d Decision) Verification {
 
 func envelopeViolations(d Decision, changes []ChangeReceipt) []Violation {
 	modify := set(d.Envelope.ModifyPaths)
+	create := set(d.Envelope.CreatePaths)
 	var out []Violation
 	for _, c := range changes {
 		if d.MutationCapability != CapabilityAdmitted && d.MutationCapability != CapabilityAdmittedWithConditions {
 			out = append(out, Violation{Code: VerifyReadOnlyMutation, Path: c.Path, ObservedOperation: c.ChangeType, ExpectedOperation: "none"})
+			continue
+		}
+		if create[c.Path] {
+			// An admitted creation is realized only as a new file: added to the
+			// index or still untracked. Anything else at that path was not admitted.
+			if c.ChangeType != ChangeAdded && c.ChangeType != ChangeUntracked {
+				out = append(out, Violation{Code: verifyCodeForChange(c.ChangeType), Path: c.Path, ObservedOperation: c.ChangeType, ExpectedOperation: ChangeAdded})
+			}
 			continue
 		}
 		if !modify[c.Path] {
@@ -1889,6 +1951,7 @@ func normalizeDecision(d Decision) Decision {
 	d.RequestReceipt.Scope = normalizeScopeNoValidate(d.RequestReceipt.Scope)
 	d.Envelope.ReadPaths = cleanPathStrings(d.Envelope.ReadPaths)
 	d.Envelope.ModifyPaths = cleanPathStrings(d.Envelope.ModifyPaths)
+	d.Envelope.CreatePaths = cleanPathStrings(d.Envelope.CreatePaths)
 	d.Envelope.Symbols = clean(d.Envelope.Symbols)
 	d.Envelope.Components = clean(d.Envelope.Components)
 	d.Envelope.ClaimIDs = clean(d.Envelope.ClaimIDs)
@@ -2363,10 +2426,11 @@ func conditionIDs(conditions []closure.Condition) map[string]bool {
 	return out
 }
 
+// modifyPaths returns the exact mutation paths: modified or created files.
 func modifyPaths(files []FileOperation) []string {
 	var out []string
 	for _, f := range files {
-		if f.Operation == OperationModify {
+		if f.Operation == OperationModify || f.Operation == OperationCreate {
 			out = append(out, f.Path)
 		}
 	}
@@ -2531,4 +2595,30 @@ func CheckVerification(path string, v Verification) error {
 		return err
 	}
 	return writeIfCheck(path, data)
+}
+
+// operationSupport refuses any file operation the selected policy does not
+// declare. SupportedOperations is the policy's contract, so a v1 decision can
+// never admit a create even though the request schema now allows one.
+func operationSupport(policy Policy, req Request) []Reason {
+	supported := set(policy.SupportedOperations)
+	var out []Reason
+	for _, f := range req.Scope.Files {
+		if !supported[f.Operation] {
+			out = append(out, Reason{Code: ReasonOperationUnsupported, Detail: f.Operation + " " + f.Path + " under " + policy.ID})
+		}
+	}
+	return out
+}
+
+// CreateTargetIsAwarenessSource reports whether a path to be created would be a
+// canonical awareness or intent source. Those enter the graph only through
+// governed awareness mutation (sensei propose), whose enforcement snapshot reads
+// the file's prior content; a created file has none, so create refuses them.
+func CreateTargetIsAwarenessSource(path string) bool {
+	p := normalizePath(path)
+	if !strings.HasSuffix(p, ".yaml") && !strings.HasSuffix(p, ".yml") {
+		return false
+	}
+	return strings.HasPrefix(p, "docs/awareness/") || strings.HasPrefix(p, "docs/intent/")
 }
