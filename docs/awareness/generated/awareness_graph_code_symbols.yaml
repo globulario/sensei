@@ -8241,6 +8241,16 @@ test_symbols:
     package: main
     language: go
     doc: "TestWriteBackLoop_EndToEnd demonstrates the full write-back loop (WB-3) on a\ncontrolled corpus, using the REAL drafter (draftCandidateDoc, WB-2) and the\nREAL importer (extractor.ImportAwarenessDir):\n\n\tscar/incident -> draft-candidate -> [review queue, QUARANTINED]\n\t             -> approve+promote  -> [canonical YAML, IN THE GRAPH] -> validate\n\nThe load-bearing property: a drafted candidate must NOT enter the graph until\nit is promoted. The loop closes only when promotion moves it into canonical\nYAML. This is the demonstrable proof that the incident->candidate->promote\npath is real and fail-safe (no candidate auto-enforces)."
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    file: cmd/awg/worktree_endpoint_config_test.go
+    symbol: TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    package: main
+    language: go
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestANormalCheckoutWithoutConfigStillFallsBackToTheDefault
+    file: cmd/awg/worktree_endpoint_config_test.go
+    symbol: TestANormalCheckoutWithoutConfigStillFallsBackToTheDefault
+    package: main
+    language: go
   - id: cmd/awg/worktree_result_test.go:TestObserveChangeLeavesRealIndexUntouched
     file: cmd/awg/worktree_result_test.go
     symbol: TestObserveChangeLeavesRealIndexUntouched

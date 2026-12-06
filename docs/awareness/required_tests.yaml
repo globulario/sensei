@@ -2682,3 +2682,8 @@ required_tests:
         - failure.intent_mining_treated_hash_lines_inside_code_fences_as_headi
       files:
         - golang/extractor/coldsource/intent_sources.go
+  - id: cmd/awg/worktree_endpoint_config_test.go:TestALinkedWorktreeResolvesTheMainCheckoutsEndpointConfig
+    title: A linked worktree without its own config resolves the main checkout's endpoint; its own config still wins; nothing is written
+    protects:
+      failure_modes:
+        - failure.a_linked_worktree_resolved_the_built_in_endpoint_because_its
