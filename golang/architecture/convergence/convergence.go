@@ -1545,12 +1545,23 @@ func repositoryRevision(root string) (string, error) {
 	if len(head) == 40 && isHex(head) {
 		return head, nil
 	}
+	// A linked worktree keeps HEAD in its own git dir but shares branch refs
+	// and packed-refs with the main repository, named by its commondir file.
+	commonDir := gitDir
+	if data, err := os.ReadFile(filepath.Join(gitDir, "commondir")); err == nil {
+		commonDir = strings.TrimSpace(string(data))
+		if !filepath.IsAbs(commonDir) {
+			commonDir = filepath.Join(gitDir, commonDir)
+		}
+	}
 	if strings.HasPrefix(head, "ref:") {
 		ref := strings.TrimSpace(strings.TrimPrefix(head, "ref:"))
-		if data, err := os.ReadFile(filepath.Join(gitDir, filepath.FromSlash(ref))); err == nil {
-			return strings.TrimSpace(string(data)), nil
+		for _, dir := range []string{gitDir, commonDir} {
+			if data, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(ref))); err == nil {
+				return strings.TrimSpace(string(data)), nil
+			}
 		}
-		data, err := os.ReadFile(filepath.Join(gitDir, "packed-refs"))
+		data, err := os.ReadFile(filepath.Join(commonDir, "packed-refs"))
 		if err != nil {
 			return "", err
 		}
