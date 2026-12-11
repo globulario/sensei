@@ -13774,6 +13774,12 @@ test_symbols:
     package: convergence
     language: go
     doc: "(2) The same hand-set acceptance WITH an uncontested governed decision naming\nthat exact answer and statement digest is exactly what\nApplyGovernedAdjudications would have produced, so it stands."
+  - id: golang/architecture/convergence/repository_revision_test.go:TestRepositoryRevisionResolvesLinkedWorktreeBranch
+    file: golang/architecture/convergence/repository_revision_test.go
+    symbol: TestRepositoryRevisionResolvesLinkedWorktreeBranch
+    package: convergence
+    language: go
+    doc: "A linked worktree on a branch keeps HEAD in .git/worktrees/<name>, but its\nbranch ref lives in the main repository's git dir (named by commondir),\nloose or only in packed-refs. The revision must resolve there instead of\nfailing with \".git/worktrees/<name>/packed-refs: no such file\"."
   - id: golang/architecture/dashboardprojection/fixtures_test.go:TestFixturesDirectoryHasNoUnexpectedContent
     file: golang/architecture/dashboardprojection/fixtures_test.go
     symbol: TestFixturesDirectoryHasNoUnexpectedContent
